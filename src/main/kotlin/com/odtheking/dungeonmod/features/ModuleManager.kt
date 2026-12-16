@@ -1,0 +1,137 @@
+@file:Suppress("unused")
+
+package com.odtheking.dungeonmod.features
+
+import com.mojang.blaze3d.platform.InputConstants
+import com.odtheking.dungeonmod.DungeonCore
+import com.odtheking.dungeonmod.DungeonCore.mc
+import com.odtheking.dungeonmod.clickgui.HudManager
+import com.odtheking.dungeonmod.clickgui.settings.impl.HUDSetting
+import com.odtheking.dungeonmod.clickgui.settings.impl.KeybindSetting
+import com.odtheking.dungeonmod.config.ModuleConfig
+import com.odtheking.dungeonmod.events.InputEvent
+import com.odtheking.dungeonmod.events.core.on
+import com.odtheking.dungeonmod.features.impl.boss.*
+import com.odtheking.dungeonmod.features.impl.dungeon.*
+import com.odtheking.dungeonmod.features.impl.dungeon.dungeonwaypoints.DungeonWaypoints
+import com.odtheking.dungeonmod.features.impl.dungeon.map.DungeonMap
+import com.odtheking.dungeonmod.features.impl.dungeon.puzzlesolvers.PuzzleSolvers
+import com.odtheking.dungeonmod.features.impl.nether.*
+import com.odtheking.dungeonmod.features.impl.render.*
+import com.odtheking.dungeonmod.features.impl.render.waypoints.Waypoints
+import com.odtheking.dungeonmod.features.impl.skyblock.*
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
+import net.fabricmc.loader.api.FabricLoader
+import net.minecraft.client.DeltaTracker
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.resources.Identifier
+import net.minecraft.resources.Identifier.fromNamespaceAndPath
+import java.io.File
+
+/**
+ * # Module Manager
+ *
+ * This object stores all [Modules][Module] and provides functionality to [HUDs][Module.HUD]
+ */
+object ModuleManager {
+
+    /**
+     * Map containing all modules in DungeonMod,
+     * where the key is the modules name in lowercase.
+     */
+    val modules: HashMap<String, Module> = linkedMapOf()
+
+    /**
+     * Map containing all modules under their category.
+     */
+    val modulesByCategory: HashMap<Category, ArrayList<Module>> = hashMapOf()
+
+    /**
+     * List of all configurations handled by DungeonMod.
+     */
+    val configs: HashSet<ModuleConfig> = hashSetOf()
+
+    val keybindSettingsCache: ArrayList<KeybindSetting> = arrayListOf()
+    val hudSettingsCache: ArrayList<HUDSetting> = arrayListOf()
+
+    private val HUD_LAYER: Identifier = fromNamespaceAndPath(DungeonCore.MOD_ID, "dungeonmod_hud")
+
+    val dungeonmodConfig = ModuleConfig(file = File(DungeonCore.configFile, "dungeonmod-config.json"))
+
+    init {
+        registerModules(dungeonmodConfig,
+            // dungeon
+            PuzzleSolvers, BlessingDisplay, LeapMenu, SecretClicked, MapInfo, Mimic, DungeonQueue,
+            DoorHighlight, BloodCamp, TerracottaTimer, BreakerDisplay, LividSolver,
+            InvincibilityTimer, SpiritBear, DungeonWaypoints, ExtraStats, BetterPartyFinder, Croesus, MageBeam,
+            SecretsCounter, DungeonMap, PuzzleHud, RoomClear,
+
+            // boss
+            TerminalSimulator, TerminalSolver, TerminalTimes, TerminalSounds, TickTimers, ArrowAlign,
+            TerminalsStatus, MelodyMessage, WitherDragons, SimonSays, KingRelics, ArrowsDevice, TerminalTitles,
+
+            // render
+            ClickGUIModule, Camera, Etherwarp, PlayerSize, PerformanceHUD, RenderOptimizer,
+            PlayerDisplay, TemporaryWaypoints, Waypoints, HidePlayers, Highlight, GyroWand,
+
+            //skyblock
+            ChatCommands, NoCursorReset, Ragnarock, SpringBoots, WardrobeKeybinds, PetKeybinds, AutoSprint,
+            CommandKeybinds, SlotBinds, Splits, LoadoutKeybinds, QuiverDisplay,
+
+            // nether
+            SupplyHelper, BuildHelper, RemovePerks, NoPre, PearlWaypoints, FreshTools, KuudraInfo, Misc, Vesuvius,
+            KuudraTracker,
+
+            RenderTest,
+        )
+
+        // hashmap, but would need to keep track when setting values change
+        on<InputEvent> {
+            for (setting in keybindSettingsCache) {
+                if (setting.boundKey != InputConstants.UNKNOWN && setting.boundKey == key) setting.onPress?.invoke()
+            }
+        }
+
+        HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP, HUD_LAYER, ModuleManager::render)
+    }
+
+    /**
+     * Registers modules to the [ModuleManager] and initializes them.
+     *
+     * @param config the config the [Module] is saved to,
+     * it is recommended that each unique mod that uses this has its own config
+     */
+    fun registerModules(config: ModuleConfig, vararg modules: Module) {
+        for (module in modules) {
+            if (module.isDevModule && !FabricLoader.getInstance().isDevelopmentEnvironment) continue
+
+            val lowercase = module.name.lowercase()
+            config.modules[lowercase] = module
+            module.config = config
+            this.modules[lowercase] = module
+            this.modulesByCategory.getOrPut(module.category) { arrayListOf() }.add(module)
+
+            module.key?.let { keybind ->
+                val setting = KeybindSetting("Keybind", keybind, "Toggles this module.")
+                setting.onPress = module::onKeybind
+                module.registerSetting(setting)
+            }
+
+            for ((_, setting) in module.settings) {
+                when (setting) {
+                    is KeybindSetting -> keybindSettingsCache.add(setting)
+                    is HUDSetting -> hudSettingsCache.add(setting)
+                }
+            }
+        }
+        configs.add(config)
+        config.load()
+    }
+
+    fun render(guiGraphics: GuiGraphicsExtractor, tickCounter: DeltaTracker) {
+        if (mc.level == null || mc.player == null || mc.gui.screen() == HudManager) return
+
+        for (setting in hudSettingsCache) if (setting.isEnabled) setting.draw(guiGraphics)
+    }
+}

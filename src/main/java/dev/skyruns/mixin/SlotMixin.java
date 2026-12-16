@@ -16,7 +16,7 @@ abstract class SlotMixin {
     private void skyruns$over(GuiGraphicsExtractor g, Slot slot, int x, int y, CallbackInfo ci) {
         if (!Skyruns.ownsDungeon()) return;
         Screen screen = (Screen)(Object)this;
-        Terminals.paint(g, screen, slot);
-        LeapOverlay.paint(g, screen, slot);
+        if (!com.odtheking.dungeonmod.features.impl.boss.TerminalSolver.INSTANCE.getEnabled()) Terminals.paint(g, screen, slot);
+        if (!com.odtheking.dungeonmod.features.impl.dungeon.LeapMenu.INSTANCE.getEnabled()) LeapOverlay.paint(g, screen, slot);
     }
 }

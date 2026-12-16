@@ -52,7 +52,7 @@ public final class Skyruns implements ClientModInitializer {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skyruns", "timer"), (g, delta) -> {
             var mc = Minecraft.getInstance();
             if (mc.gui.screen() != null) return;
-            if (!skyglass && GlassConfig.get().fps) g.text(mc.font, mc.getFps()+" FPS", 16, 20, 0xFF000000 | GlassConfig.get().accent, true);
+            if (!skyglass && GlassConfig.get().fps && !com.odtheking.dungeonmod.features.impl.render.PerformanceHUD.INSTANCE.getEnabled()) g.text(mc.font, mc.getFps()+" FPS", 16, 20, 0xFF000000 | GlassConfig.get().accent, true);
             if (runs.board.mode()==RunBoard.Mode.LOBBY || !GlassConfig.get().hud || legacy) return;
             RunHud.draw(g,mc.font,runs.board,runs.timer(System.currentTimeMillis()));
         });

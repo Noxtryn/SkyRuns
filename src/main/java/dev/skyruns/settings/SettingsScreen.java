@@ -159,6 +159,7 @@ public final class SettingsScreen extends Screen {
 		long now = System.currentTimeMillis();
 		if (Opt.dirty && now - savedAt > 700) { // a moment after a change, not on every slider step
 			GlassConfig.save();
+			ModulePages.save();
 			Opt.dirty = false;
 			savedAt = now;
 		}
@@ -1119,9 +1120,10 @@ public final class SettingsScreen extends Screen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
 		if (listening != null && listening.mouseKey()) { // 6.12.2026: a farming key may be a mouse button
-			listening.bindKey(1000 + e.button());
+			listening.moduleKey.setValue(InputConstants.Type.MOUSE.getOrCreate(e.button()));
 			listening = null;
 			GlassConfig.save();
+			ModulePages.save();
 			return true;
 		}
 		int i = hits.find(e.x(), e.y());
@@ -1158,6 +1160,7 @@ public final class SettingsScreen extends Screen {
 			}
 			case H_PROFILE_ROW -> {
 				GlassConfig.save();
+				ModulePages.save();
 				Profiles.switchTo((String) hits.ref(i));
 				settingsReplaced();
 				click(1.2f);
@@ -1182,6 +1185,7 @@ public final class SettingsScreen extends Screen {
 			}
 			case H_TEMPLATE -> {
 				GlassConfig.save();
+				ModulePages.save();
 				Profiles.create(TEMPLATES[idx]);
 				settingsReplaced();
 				click(1.25f);
@@ -1198,6 +1202,7 @@ public final class SettingsScreen extends Screen {
 				sheetOpt = null;
 				s.run();
 				GlassConfig.save();
+				ModulePages.save();
 				click(0.8f);
 			}
 			case H_NONE -> {
@@ -1258,6 +1263,7 @@ public final class SettingsScreen extends Screen {
 			}
 			case SCREEN -> {
 				GlassConfig.save();
+				ModulePages.save();
 				remember();
 				minecraft.gui.setScreen(o.open(this));
 			}
@@ -1301,9 +1307,13 @@ public final class SettingsScreen extends Screen {
 	public boolean keyPressed(KeyEvent e) {
 		int k = e.key();
 		if (listening != null) {
-			listening.bindKey(k == InputConstants.KEY_ESCAPE ? -1 : k);
+			if (listening.moduleKey != null) {
+                listening.moduleKey.setValue(k == InputConstants.KEY_ESCAPE || k == InputConstants.KEY_BACKSPACE
+                    ? InputConstants.UNKNOWN : InputConstants.getKey(e));
+            } else listening.bindKey(k == InputConstants.KEY_ESCAPE ? -1 : k);
 			listening = null;
 			GlassConfig.save();
+			ModulePages.save();
 			return true;
 		}
 		if (sheetOpt != null) {
@@ -1424,6 +1434,7 @@ public final class SettingsScreen extends Screen {
 	public void onClose() {
 		commitRename();
 		GlassConfig.save();
+		ModulePages.save();
 		Profiles.saveActive(); // the active profile keeps what was changed
 		Opt.dirty = false;
 		remember();

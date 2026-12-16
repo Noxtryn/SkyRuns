@@ -1,0 +1,66 @@
+package com.odtheking.dungeonmod.features.impl.nether
+
+import com.odtheking.dungeonmod.clickgui.settings.RenderableSetting.Companion.withDependency
+import com.odtheking.dungeonmod.clickgui.settings.impl.BooleanSetting
+import com.odtheking.dungeonmod.clickgui.settings.impl.ColorSetting
+import com.odtheking.dungeonmod.clickgui.settings.impl.NumberSetting
+import com.odtheking.dungeonmod.events.RenderExtractEvent
+import com.odtheking.dungeonmod.events.core.on
+import com.odtheking.dungeonmod.features.Module
+import com.odtheking.dungeonmod.utils.Colors
+import com.odtheking.dungeonmod.utils.addVec
+import com.odtheking.dungeonmod.utils.render.drawText
+import com.odtheking.dungeonmod.utils.render.drawWireFrameBox
+import com.odtheking.dungeonmod.utils.skyblock.KuudraUtils
+import com.odtheking.dungeonmod.utils.toFixed
+
+object KuudraInfo : Module(
+    name = "Kuudra Info",
+    description = "Displays information about Kuudra entity itself."
+) {
+    private val highlightKuudra by BooleanSetting("Highlight Kuudra", true, desc = "Highlights the kuudra entity.")
+    private val kuudraColor by ColorSetting("Kuudra Color", Colors.MINECRAFT_RED, true, desc = "Color of the kuudra highlight.").withDependency { highlightKuudra }
+    private val kuudraHPDisplay by BooleanSetting("Kuudra HP", true, desc = "Renders Kuudra's HP infront of it.")
+    private val healthSize by NumberSetting("Health Size", 4f, 3.0..8.0, 0.1, desc = "Size of the health display.").withDependency { kuudraHPDisplay }
+    private val scaledHealth by BooleanSetting("Use Scaled", true, desc = "Use scaled health for the display meaning the health will update in tier 5 when below 25,000.").withDependency { kuudraHPDisplay }
+    private val hud by TextHUD("Health Display", "Displays the current health of Kuudra.", example = { "§a99.975M/240M§c❤" }) {
+        if (KuudraUtils.inKuudra) KuudraUtils.kuudraEntity?.health?.let(::getCurrentHealthDisplay) else null
+    }
+
+    init {
+        on<RenderExtractEvent> {
+            if (!KuudraUtils.inKuudra) return@on
+
+            KuudraUtils.kuudraEntity?.let {
+                if (highlightKuudra)
+                    drawWireFrameBox(it.boundingBox, kuudraColor, depth = true)
+
+                if (kuudraHPDisplay) {
+                    drawText(
+                        getCurrentHealthDisplay(it.health),
+                        it.position().add(it.lookAngle.multiply(13.0, 13.0, 13.0).addVec(y = 10.0)), healthSize, depth = true
+                    )
+                }
+            }
+        }
+    }
+
+    private fun getCurrentHealthDisplay(kuudraHP: Float): String {
+        val color = when {
+            kuudraHP > 99000 -> "§a"
+            kuudraHP > 75000 -> "§2"
+            kuudraHP > 50000 -> "§e"
+            kuudraHP > 25000 -> "§6"
+            kuudraHP > 10000 -> "§c"
+            else -> "§4"
+        }
+        val health = kuudraHP / 1000
+
+        return when {
+            // Scaled
+            kuudraHP <= 25000 && scaledHealth && KuudraUtils.kuudraTier == 5 -> "$color${(health * 9.6).toFixed()}M§7/§a240M§c❤"
+            // Absolute
+            else -> "$color${health}K§7/§a100k§c❤"
+        }
+    }
+}

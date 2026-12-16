@@ -1,0 +1,27 @@
+package com.odtheking.dungeonmod.mixins;
+
+import com.odtheking.dungeonmod.features.impl.render.CustomNameReplacer;
+import net.minecraft.client.gui.Font;
+import net.minecraft.network.chat.FormattedText;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+
+@Mixin(Font.class)
+public class FontMixin {
+
+    @ModifyVariable(method = "prepareText(Ljava/lang/String;FFIZI)Lnet/minecraft/client/gui/Font$PreparedText;", at = @At("HEAD"), argsOnly = true, name = "text")
+    private String onPrepareTextString(String text) {
+        return CustomNameReplacer.replaceStringIfNeeded(text);
+    }
+
+    @ModifyVariable(method = "width(Ljava/lang/String;)I", at = @At("HEAD"), argsOnly = true, name = "str")
+    private String onWidthString(String str) {
+        return CustomNameReplacer.replaceStringIfNeeded(str);
+    }
+
+    @ModifyVariable(method = "width(Lnet/minecraft/network/chat/FormattedText;)I", at = @At("HEAD"), argsOnly = true, name = "text")
+    private FormattedText onWidthFormattedText(FormattedText text) {
+        return CustomNameReplacer.replaceMeasuredText(text);
+    }
+}

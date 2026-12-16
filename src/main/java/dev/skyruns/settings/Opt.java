@@ -229,7 +229,10 @@ public final class Opt {
 		return all == 0 ? "" : on + " of " + all + " on";
 	}
 
-	private String keyName() {
+	com.odtheking.dungeonmod.clickgui.settings.impl.KeybindSetting moduleKey;
+
+    private String keyName() {
+        if (moduleKey != null) return moduleKey.getBoundKey().getDisplayName().getString();
 		Integer k = GlassConfig.get().keybinds.get(command);
 		if (k == null || k < 0) return "None";
 		return String.valueOf(k);
@@ -268,7 +271,7 @@ public final class Opt {
 
 	/** A key that may be a mouse button too: the farming keys (6.12.2026). */
 	boolean mouseKey() {
-		return false;
+		return moduleKey != null;
 	}
 
 	public void bindKey(int key) {

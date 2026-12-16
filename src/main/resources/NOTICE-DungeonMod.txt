@@ -1,0 +1,3 @@
+Skyruns incorporates modified DungeonMod 0.7.6 sources by odtheking.
+See LICENSE-DungeonMod.txt for the BSD 3-Clause license.
+SkyGlass components are covered by LICENSE.

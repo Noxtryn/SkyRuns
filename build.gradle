@@ -1,21 +1,39 @@
-plugins { id 'net.fabricmc.fabric-loom' version '1.19.7' }
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
+    id 'org.jetbrains.kotlin.jvm' version '2.4.0'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.4.0'
+}
 def mc = providers.gradleProperty('mc').getOrElse('26.2')
 def api = ['26.2':'0.161.1+26.2','26.3':'0.169.4+26.3'][mc]
 if (!api) throw new GradleException("Unsupported Minecraft $mc")
 group = 'dev.skyruns'
-version = "0.3.0+mc$mc"
+version = "${project.mod_version}+mc$mc"
 base.archivesName = 'skyruns'
 layout.buildDirectory = file("build/$mc")
-repositories { mavenCentral() }
+repositories { mavenCentral(); google(); maven { url = "https://jitpack.io"; content { includeGroup "com.github.stivais" } }; maven { url = "https://api.modrinth.com/maven"; content { includeGroup "maven.modrinth" } } }
 dependencies {
+    implementation "net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0"
+    implementation include("com.github.stivais:Commodore:1.0.1")
+    implementation include("androidx.compose.runtime:runtime-desktop:1.10.0")
+    include "androidx.collection:collection-jvm:1.5.0"
+    include "androidx.compose.runtime:runtime-annotation-jvm:1.10.0"
+    include "androidx.annotation:annotation-jvm:1.9.1"
+    compileOnly "maven.modrinth:iris:${mc == '26.2' ? '1.11.4' : '1.11.5'}+${mc}-fabric"
     minecraft "com.mojang:minecraft:$mc"
     implementation "net.fabricmc:fabric-loader:0.20.1"
     implementation "net.fabricmc.fabric-api:fabric-api:$api"
 }
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 processResources {
+    if (mc == "26.2") {
+        inputs.property "shaderImport", "moj_import"
+        filesMatching("assets/dungeonmod/shaders/core/*") {
+            filter { line -> line.replace("#include <", "#moj_import <") }
+        }
+    }
     inputs.property 'mc', mc
-    filesMatching('fabric.mod.json') { expand(mc: mc) }
+    inputs.property "modVersion", project.version
+    filesMatching('fabric.mod.json') { expand(mc: mc, modVersion: project.version) }
 }
 jar { from 'LICENSE' }
 sourceSets.main.java.srcDir("src/mc${mc}/java")
@@ -27,3 +45,19 @@ tasks.register('runChecks', JavaExec) {
 }
 test { enabled = false } // RunTest is a plain Java main, not a JUnit suite.
 check.dependsOn runChecks
+sourceSets.main.resources.srcDir("src/mc${mc}/resources")
+loom { accessWidenerPath = file("src/mc${mc}/resources/dungeonmod.accesswidener") }
+kotlin {
+    jvmToolchain(25)
+    compilerOptions {
+        freeCompilerArgs.addAll("-Xlambdas=class")
+    }
+}
+kotlin.sourceSets.main.kotlin.srcDir("src/mc${mc}/kotlin")
+loom {
+    runs {
+        client {
+            runDir = "run/$mc"
+        }
+    }
+}

@@ -17,6 +17,15 @@ public final class Settings extends Screen {
     private final Hits hits = new Hits();
     private final Motion motion = new Motion();
     private String text;
+    private com.odtheking.dungeonmod.clickgui.settings.impl.StringSetting field;
+
+    public Settings(Screen parent, com.odtheking.dungeonmod.clickgui.settings.impl.StringSetting field) {
+        super(Component.literal(field.getName()));
+        this.parent=parent;
+        this.field=field;
+        this.ai=false;
+        text=field.getValue();
+    }
 
     public Settings(Screen parent, boolean ai) {
         super(Component.literal(ai ? "Skyruns AI" : "Display name"));
@@ -32,8 +41,8 @@ public final class Settings extends Screen {
         Glass.begin();
         try {
             Glass.window(g,x,y,280,h);
-            texts.add(title.getString(),x+14,y+12,Ui.LABEL);
-            texts.add(ai ? "Enter sends your question to the cloud." : "Up to 24 letters, numbers, - or _",x+14,y+28,Ui.SECONDARY);
+            texts.add(Texts.fit(font,title.getString(),250),x+14,y+12,Ui.LABEL);
+            texts.add(field!=null ? "Up to "+field.getLength()+" characters" : ai ? "Enter sends your question to the cloud." : "Up to 24 letters, numbers, - or _",x+14,y+28,Ui.SECONDARY);
             Controls.input(g,x+14,y+42,252,18,true,0,1);
             String shown = text;
             while (font.width(shown)>234) shown=shown.substring(shown.offsetByCodePoints(0,1));
@@ -61,6 +70,12 @@ public final class Settings extends Screen {
             if (!text.isBlank()) Cloud.send(text,true);
             return;
         }
+        if (field!=null) {
+            field.setValue(text);
+            dev.skyruns.settings.ModulePages.save();
+            onClose();
+            return;
+        }
         GlassConfig.get().name=text;
         GlassConfig.save();
         Cloud.refresh();
@@ -75,7 +90,7 @@ public final class Settings extends Screen {
     }
     @Override public boolean charTyped(CharacterEvent e) {
         String s=e.codepointAsString();
-        if (ai ? text.length()<240 : text.length()<24 && s.matches("[A-Za-z0-9_-]")) text+=s;
+        if (field!=null ? text.length()+s.length()<=field.getLength() : ai ? text.length()<240 : text.length()<24 && s.matches("[A-Za-z0-9_-]")) text+=s;
         return true;
     }
     @Override public boolean keyPressed(KeyEvent e) {

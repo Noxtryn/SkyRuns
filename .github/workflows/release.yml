@@ -1,0 +1,67 @@
+name: Release both Minecraft versions
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check version and main history
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^mod_version=//p' gradle.properties)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$GITHUB_REF_NAME" = "v$version"
+          git merge-base --is-ancestor HEAD origin/main
+          python3 -m unittest discover -s server
+  package:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['26.2', '26.3']
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: ./gradlew build -Pmc=${{ matrix.mc }}
+      - run: python3 tools/check_package.py ${{ matrix.mc }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.mc }}
+          path: build/${{ matrix.mc }}/libs/skyruns-*+mc${{ matrix.mc }}.jar
+          if-no-files-found: error
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: dist
+      - name: Publish both jars in one release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=${GITHUB_REF_NAME#v}
+          files=("skyruns-$version+mc26.2.jar" "skyruns-$version+mc26.3.jar")
+          sha256sum "${files[@]}" > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" SHA256SUMS --repo "$GITHUB_REPOSITORY" --verify-tag --title "Skyruns $version" --generate-notes --notes "Requires Java 25, Fabric API and Fabric Language Kotlin 1.14.4 or newer. Install one matching JAR. Remove standalone DungeonMod first."

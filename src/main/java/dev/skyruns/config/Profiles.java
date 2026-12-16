@@ -37,7 +37,7 @@ public final class Profiles {
 	}
 
 	/** The player's own data: never part of a profile, the same whichever is active. */
-	static final Set<String> DATA = Set.of("name", "install", "endpoint", "online");
+	static final Set<String> DATA = Set.of("moduleOnline", "name", "install", "endpoint", "online");
 
 	/** The colours a profile can have (a new one gets the next in turn). */
 	public static final int[] COLORS = {0x0A84FF, 0x30D158, 0xFF9F0A, 0xBF5AF2, 0xFF375F, 0x64D2FF, 0xFFD60A, 0x8E8E93};

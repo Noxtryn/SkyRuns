@@ -31,3 +31,18 @@ SkyGlass markiert die Trennung über den Fabric-Metadatenschlüssel `skyruns_spl
 - Echte, anonymisierte Sidebar-Beispiele für F1–F7, M1–M7 und T1–T5 als Regressionstests sammeln.
 - Siege, Abbrüche und reine Eintritte getrennt auswerten. Bis zur sicheren Erkennung zählt die Sitzung ausschließlich Eintritte.
 - Truhenbewertung, Three Weirdos und den KI-Dienst jeweils als unabhängige Erweiterung integrieren.
+
+## Modulschicht ab 0.4.0
+
+Die [69 Moduldateien](MODULES.md) stammen aus der bereitgestellten DungeonMod 0.7.6. Das Kotlin-Paket unter `src/main/kotlin/com/odtheking/dungeonmod` bleibt zur Nachvollziehbarkeit erhalten. Es ist Bestandteil derselben Skyruns-JAR. Die Mod-ID ist skyruns. Ein paralleler Start mit der alten DungeonMod wird wegen identischer Klassen und Mixins blockiert.
+
+- **DungeonCore** initialisiert die Ereignisse, Befehle und Renderer. **features/ModuleManager** führt das Modulregister. Testmodule sind in normalen Spielinstanzen ausgeblendet.
+- **settings/ModulePages** übersetzt die registrierten Einstellungen in Skyruns-Optionen. Schalter, Menüwerte, Slider, Farben, Tasten, Texte und HUD-Optionen referenzieren das Modul direkt. Die integrierte Suche läuft auch über Unterseiten. Für komplexe Editoren bleiben die ursprünglichen Panels erreichbar.
+- **config/ModuleConfig** speichert unter config/skyruns/modules. Änderungen an dieser Datei gehören nicht in Git. Skyruns-Profile teilen sich diese Modulwerte. Beim Testen eines Profilwechsels kontrollieren, dass die getrennten Cloud-Einwilligungen unverändert bleiben.
+- **ModulePages.delegated** beschreibt Überschneidungen mit SkyGlass. **SlotMixin** lässt den erweiterten Terminal- und Leap-Modulen Vorrang. Die FPS-Anzeige weicht dem Performance-HUD.
+- **src/mc26.2** und **src/mc26.3** enthalten die technischen Varianten für Grafik, Eingabe, Drachenpartikel und Mixins. Gradle übersetzt die Shader-Imports für 26.2. Bei Renderänderungen auf beiden Versionen auch das Ressourcenlog prüfen.
+- Der Entwicklerbefehl der Vorlage, automatische Entwicklerprofilübertragung, DevAuth und die Abschaltung der Signaturprüfung wurden ausgelassen. Die eigene GitHub-Anmeldung gehört nur auf den jeweiligen Rechner.
+
+### Prüfreihenfolge
+
+Erst beide Versionen bauen. Danach je Version mit und ohne SkyGlass den Start, die Suche, einen Modulwechsel, die Tastenzuweisung und die Speicherung nach einem Neustart testen. Für Hypixel-Tests einzelne Module bewusst einschalten. Ein Menütest allein bestätigt weder Serverdaten noch Preisquellen, externe Dienste oder vollständige Solver-Funktion.

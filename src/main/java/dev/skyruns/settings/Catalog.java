@@ -18,7 +18,7 @@ final class Catalog {
     static List<Opt> all() { return all; }
     static boolean stale() { return home==null; }
     static App appOf(Page p) {
-        for (App a : apps) if (a.pages.contains(p)) return a;
+        for (App a : apps) if (a.holds(p)) return a;
         return null;
     }
     static String sectionOf(Page p) {
@@ -27,6 +27,7 @@ final class Catalog {
     }
     static Page page(String title) {
         for (App app : apps) for (Page p : app.pages) if (p.title.equals(title)) return p;
+        for (Opt row : all) if (row.page != null && row.page.title.equals(title)) return row.page;
         return null;
     }
     private static App app(int icon, Page p) { return new App(p.title,icon,p.color,List.of(p)); }
@@ -55,15 +56,23 @@ final class Catalog {
             .group("Profile","When enabled, the server receives your display name and installation ID.",
                 screen("Display name",p->new Settings(p,false),()->GlassConfig.get().name),
                 sw("Cloud",c->c.online,(c,v)->{ c.online=v; Cloud.refresh(); }),info("Skyruns users",()->Cloud.status));
+        account.group("Module services","Optional third-party services for prices, player stats and room sync. May share player names, lobby IDs and room data.",
+            sw("Module network access",c->c.moduleOnline,(c,v)->{
+                c.moduleOnline=v;
+                if(!v) {
+                    com.odtheking.dungeonmod.features.impl.dungeon.map.DungeonMap.INSTANCE.getSyncSocket().shutdown();
+                    com.odtheking.dungeonmod.features.impl.boss.MelodyMessage.INSTANCE.getMelodyWebSocket().shutdown();
+                }
+            }));
         var ai = new Page("AI","Ask the Skyruns assistant.",Symbols.STAR,Ui.PURPLE)
             .group("Assistant","Requires a configured AI service.",screen("Open assistant",p->new Settings(p,true),()->""));
         var about = new Page("About","Skyruns for Hypixel SkyBlock.",Symbols.INFO,Ui.GRAY)
             .group("Skyruns","",info("Version",Skyruns::version),info("Design",()->"SkyGlass · MIT"));
         home=List.of(new App.Section("Settings",List.of(app(App.GENERAL,general),app(App.LOOK,look),app(App.SCREEN,hud))),
             new App.Section("Activities",List.of(RunPages.dungeons(),RunPages.kuudra())),
-            new App.Section("Skyruns",List.of(app(App.ROLES,account),app(App.AI,ai),new App("Profiles",App.PROFILES,Ui.INDIGO,List.of()),app(App.ABOUT,about))));
+            new App.Section("Skyruns",List.of(app(App.ROLES,account),app(App.AI,ai),new App("Profiles",App.PROFILES,Ui.INDIGO,List.of()),app(App.ABOUT,about))),ModulePages.section());
         apps=home.stream().flatMap(s->s.apps().stream()).toList();
-        all=apps.stream().flatMap(a->a.pages.stream()).flatMap(p->p.groups.stream()).flatMap(g->g.opts().stream()).toList();
+        all=apps.stream().flatMap(a->a.pages.stream()).flatMap(p->p.groups.stream()).flatMap(g->g.opts().stream()).flatMap(row -> row.page==null ? java.util.stream.Stream.of(row) : java.util.stream.Stream.concat(java.util.stream.Stream.of(row),row.page.groups.stream().flatMap(g->g.opts().stream()))).toList();
     }
 	static Opt sw(String title, Predicate<GlassConfig> get, BiConsumer<GlassConfig, Boolean> set) {
 		Opt o = new Opt(Opt.Kind.SWITCH, title);

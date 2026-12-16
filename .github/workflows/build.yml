@@ -1,5 +1,8 @@
 name: Both Minecraft versions
-on: [push, pull_request]
+on:
+  push:
+    branches: ["**"]
+  pull_request:
 permissions:
   contents: read
 jobs:
@@ -16,6 +19,7 @@ jobs:
           distribution: temurin
           java-version: '25'
       - run: ./gradlew build -Pmc=${{ matrix.mc }}
+      - run: python3 tools/check_package.py ${{ matrix.mc }}
       - run: python3 -m unittest discover -s server
       - uses: actions/upload-artifact@v4
         with:

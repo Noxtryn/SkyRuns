@@ -1,9 +1,11 @@
 {
   "schemaVersion": 1, "id": "skyruns", "name": "Skyruns",
-  "version": "0.3.0+mc${mc}", "environment": "client",
+  "version": "${modVersion}", "environment": "client",
   "description": "Dungeon and Kuudra run companion. Open with /skyruns.",
-  "license": "MIT", "icon": "assets/skyruns/icon.png",
-  "mixins": ["skyruns.mixins.json"],
-  "entrypoints": {"client": ["dev.skyruns.Skyruns"]},
-  "depends": {"fabricloader": ">=0.20.1", "minecraft": "~${mc}", "java": ">=25", "fabric-api": "*"}
+  "license": ["MIT", "BSD-3-Clause"], "icon": "assets/skyruns/icon.png",
+  "accessWidener": "dungeonmod.accesswidener",
+  "mixins": ["skyruns.mixins.json","dungeonmod.mixins.json"],
+  "entrypoints": {"client": ["dev.skyruns.Skyruns",{"adapter":"kotlin","value":"com.odtheking.dungeonmod.DungeonCore"}]},
+  "breaks": {"dungeonmod":"*"},
+  "depends": {"fabricloader": ">=0.20.1", "minecraft": "~${mc}", "java": ">=25", "fabric-api": "*", "fabric-language-kotlin": ">=1.14.4"}
 }

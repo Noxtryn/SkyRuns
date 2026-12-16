@@ -1,6 +1,19 @@
 # Skyruns
 
-Eigenständige Fabric-Clientmod für Dungeons und Kuudra. Die erste Alpha öffnet sich mit `/skyruns`. Java 25, Fabric Loader 0.20.1 und Fabric API für die passende Minecraft-Version werden benötigt.
+Eigenständige Fabric-Clientmod für Dungeons und Kuudra. Version 0.3.0 öffnet sich mit `/skyruns`. Java 25, Fabric Loader 0.20.1 und Fabric API für die passende Minecraft-Version werden benötigt.
+
+## Einstellungen
+
+| Bereich | Seiten und Funktionen |
+| --- | --- |
+| <img src="src/main/resources/assets/skyruns/textures/gui/dungeons.png" width="38" alt=""> Dungeons | **Runs** zeigt Floor und Eintritte. **Progress** steuert Fortschritt und Team-Score. **Helpers** enthält Terminals und Spirit Leap. |
+| <img src="src/main/resources/assets/skyruns/textures/gui/kuudra.png" width="38" alt=""> Kuudra | **Kuudra** zeigt Tier und Eintritte. **Phases** steuert Wellen und den vom Server angezeigten Countdown. |
+| General, HUD | Erkennung, Sitzungszähler, Laufzeit, FPS, Seite und vertikaler Abstand |
+| Appearance | Glassy, Classic, Akzentfarben, Transparenz, Hintergrund und Animationen |
+| Profiles | Einstellungsprofile erstellen, umbenennen, einfärben und wechseln |
+| Community, AI | Anzeigename, optionaler Onlinestatus und Eingabe für den Assistenten |
+
+Mit **Strg+F** suchst du nach einer Einstellung. **Esc** schließt zuerst die Suche und danach das Menü. In Glassy erscheinen die neuen farbigen Aktivitätsicons. Classic verwendet die monochromen SkyGlass-Symbole.
 
 ## Projektaufteilung
 
@@ -20,7 +33,7 @@ Fabric prüft beim Start die Mod-ID und den Metadaten-Schlüssel `skyruns_split`
 - `./gradlew build -Pmc=26.3`
 - `python3 -m unittest discover -s server`
 
-Beide Builds verwenden dieselben Quellen und Tests. Nur QuadBatch benötigt wegen des RenderPipeline-Imports getrennte Dateien in src/mc26.2 und src/mc26.3. Beide Artefakte vor jedem Release prüfen. Der Workflow baut beide unabhängig. Die Icons liegen in src/main/resources/assets/skyruns, das Fabric-Icon ist die Glassy-Variante.
+Die [Architektur](docs/ARCHITECTURE.md) beschreibt die Zuständigkeiten und Erweiterungspunkte. Beide Builds verwenden dieselben Quellen und Tests. Nur QuadBatch benötigt wegen des RenderPipeline-Imports getrennte Dateien in src/mc26.2 und src/mc26.3. Beide Artefakte vor jedem Release prüfen. Der Workflow baut beide unabhängig. Die Icons liegen in src/main/resources/assets/skyruns, das Fabric-Icon ist die Glassy-Variante.
 
 ## Profil und Cloud
 
@@ -32,7 +45,7 @@ Der Assistent hat eine Eingabemaske und einen asynchronen Client für POST /v1/c
 
 ## Nächste Schritte vor Freigabe
 
-1. Beide Versionen mit echten Hypixel-Sidebars und jeweils allein, mit installiertem SkyGlass 5.6 und mit dem Split-Build testen. Kuudra-Wellen, Siege und Dungeon-Punkte ergänzen.
+1. Beide Versionen mit echten Hypixel-Sidebars und jeweils allein, mit installiertem SkyGlass 5.6 und mit dem Split-Build testen. Die erkannten Werte mit Live-Daten vergleichen und einen separaten Siegzähler ergänzen.
 2. Three Weirdos und die Truhenbewertung mit Preisquelle portieren. Die frühere ESP-Funktion ist nicht enthalten. Den SkyGlass-Split erst nach Prüfung der Funktionslücken veröffentlichen.
 3. Übrige allgemeine Funktionen einzeln auf Überschneidungen prüfen, insbesondere HUD-Editor, Profile, Nutzeranzeige, Chat und KI. Die getrennten Profile und Zähler beibehalten.
 4. Signierten Skyruns-Dienst konfigurieren und die Kompatibilität der beiden Clients prüfen.

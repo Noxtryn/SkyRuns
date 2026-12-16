@@ -3,7 +3,7 @@ def mc = providers.gradleProperty('mc').getOrElse('26.2')
 def api = ['26.2':'0.161.1+26.2','26.3':'0.169.4+26.3'][mc]
 if (!api) throw new GradleException("Unsupported Minecraft $mc")
 group = 'dev.skyruns'
-version = "0.2.0+mc$mc"
+version = "0.3.0+mc$mc"
 base.archivesName = 'skyruns'
 layout.buildDirectory = file("build/$mc")
 repositories { mavenCentral() }

@@ -1,7 +1,8 @@
 package dev.skyruns;
 
 import dev.skyruns.config.GlassConfig;
-import dev.skyruns.gui.*;
+import dev.skyruns.gui.Theme;
+import dev.skyruns.run.*;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.*;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -16,8 +17,9 @@ public final class Skyruns implements ClientModInitializer {
     public static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("Skyruns");
     public static String version() { return FabricLoader.getInstance().getModContainer("skyruns").orElseThrow().getMetadata().getVersion().getFriendlyString(); }
     public static int starts(boolean dungeon) { return dungeon ? runs.dungeons : runs.kuudra; }
+    public static RunBoard board() { return runs.board; }
     public static boolean skyglass, legacy;
-    public static boolean ownsDungeon() { return !legacy && runs.mode == Runs.Mode.DUNGEONS; }
+    public static boolean ownsDungeon() { return !legacy && runs.board.mode() == RunBoard.Mode.DUNGEONS; }
     private int ticks;
     private boolean open;
 
@@ -41,23 +43,18 @@ public final class Skyruns implements ClientModInitializer {
                         board.getPlayersTeam(entry.owner()), entry.ownerName()).getString()).append('\n');
                 }
             }
-            String raw = lines.toString().replaceAll("§.", "");
+            var next = RunBoard.parse(lines.toString());
             var config = GlassConfig.get();
-            if (raw.toLowerCase(java.util.Locale.ROOT).contains("kuudra") ? !config.kuudra : !config.dungeons) raw = "";
-            runs.update(raw, System.currentTimeMillis());
+            if (next.mode()==RunBoard.Mode.KUUDRA && !config.kuudra ||
+                next.mode()==RunBoard.Mode.DUNGEONS && !config.dungeons) runs.reset();
+            else runs.update(next,System.currentTimeMillis());
         });
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skyruns", "timer"), (g, delta) -> {
             var mc = Minecraft.getInstance();
             if (mc.gui.screen() != null) return;
             if (!skyglass && GlassConfig.get().fps) g.text(mc.font, mc.getFps()+" FPS", 16, 20, 0xFF000000 | GlassConfig.get().accent, true);
-            if (runs.mode == Runs.Mode.LOBBY || !GlassConfig.get().hud || legacy) return;
-            String value = runs.mode + "   " + runs.timer(System.currentTimeMillis());
-            int w = mc.font.width(value) + 16;
-            if (!Theme.classic()) {
-                Glass.begin();
-                try { Glass.panel(g, 8, 38, w, 22, 7); } finally { Glass.end(g); }
-            }
-            g.text(mc.font, value, 16, 45, 0xFF000000 | GlassConfig.get().accent, Theme.classic());
+            if (runs.board.mode()==RunBoard.Mode.LOBBY || !GlassConfig.get().hud || legacy) return;
+            RunHud.draw(g,mc.font,runs.board,runs.timer(System.currentTimeMillis()));
         });
         System.out.println("[Skyruns] ready, SkyGlass=" + skyglass);
     }

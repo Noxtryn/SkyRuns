@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1, "id": "skyruns", "name": "Skyruns",
-  "version": "0.2.0+mc${mc}", "environment": "client",
+  "version": "0.3.0+mc${mc}", "environment": "client",
   "description": "Dungeon and Kuudra run companion. Open with /skyruns.",
   "license": "MIT", "icon": "assets/skyruns/icon.png",
   "mixins": ["skyruns.mixins.json"],

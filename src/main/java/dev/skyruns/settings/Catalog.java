@@ -45,17 +45,12 @@ final class Catalog {
             .group("Preview","",new Opt(Opt.Kind.PREVIEW,"Run timer"));
         var hud = new Page("HUD","What appears over the game.",Symbols.GEAR,Ui.PURPLE)
             .group("Overlays","",
-                Skyruns.legacy?info("Run timer",()->"SkyGlass"):feature("Run timer",c->c.hud,(c,v)->c.hud=v),
+                Skyruns.legacy?info("Run timer",()->"SkyGlass"):feature("Run HUD",c->c.hud,(c,v)->c.hud=v),
                 Skyruns.skyglass?info("FPS",()->"SkyGlass"):feature("FPS",c->c.fps,(c,v)->c.fps=v));
-        var dungeon = new Page("Dungeons","The Catacombs and Master Mode.",Symbols.SKULL,0x6E6E73)
-            .group("Runs","Requires automatic tracking.",feature("Track Catacombs",c->c.dungeons,(c,v)->c.dungeons=v));
-        if (Skyruns.legacy) dungeon.group("Integration","",info("Dungeon overlays",()->"SkyGlass"));
-        else dungeon.group("Solvers","You click. Skyruns highlights the slots.",
-            feature("Terminals (Floor 7 / M7)",c->c.terminalSolver,(c,v)->c.terminalSolver=v),
-            feature("Spirit Leap: classes on the heads",c->c.leapOverlay,(c,v)->c.leapOverlay=v));
-        var kuudra = new Page("Kuudra","Kuudra’s Hollow.",Symbols.STAR,Ui.RED)
-            .group("Runs","Requires automatic tracking.",feature("Track Kuudra",c->c.kuudra,(c,v)->c.kuudra=v),
-                info("This session",()->""+Skyruns.starts(false)));
+        if (!Skyruns.legacy) hud.group("Run display","",
+            sw("Elapsed time",c->c.showTime,(c,v)->c.showTime=v),
+            seg("Anchor",new String[]{"Left","Right"},c->c.right?1:0,(c,i)->c.right=i==1),
+            slider("Top offset",4,200,2,c->c.hudY,(c,v)->c.hudY=(int)v,v->(int)v+" px"));
         var account = new Page("Community","Your independent Skyruns profile.",Symbols.PERSON,Ui.PINK)
             .group("Profile","When enabled, the server receives your display name and installation ID.",
                 screen("Display name",p->new Settings(p,false),()->GlassConfig.get().name),
@@ -65,7 +60,7 @@ final class Catalog {
         var about = new Page("About","Skyruns for Hypixel SkyBlock.",Symbols.INFO,Ui.GRAY)
             .group("Skyruns","",info("Version",Skyruns::version),info("Design",()->"SkyGlass · MIT"));
         home=List.of(new App.Section("Settings",List.of(app(App.GENERAL,general),app(App.LOOK,look),app(App.SCREEN,hud))),
-            new App.Section("SkyBlock",List.of(app(App.DUNGEONS,dungeon),app(App.CRIMSON,kuudra))),
+            new App.Section("Activities",List.of(RunPages.dungeons(),RunPages.kuudra())),
             new App.Section("Skyruns",List.of(app(App.ROLES,account),app(App.AI,ai),new App("Profiles",App.PROFILES,Ui.INDIGO,List.of()),app(App.ABOUT,about))));
         apps=home.stream().flatMap(s->s.apps().stream()).toList();
         all=apps.stream().flatMap(a->a.pages.stream()).flatMap(p->p.groups.stream()).flatMap(g->g.opts().stream()).toList();

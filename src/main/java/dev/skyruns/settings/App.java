@@ -16,7 +16,8 @@ public final class App {
 	private static final Identifier WAYPOINT_ICON = Identifier.fromNamespaceAndPath("skyruns", "textures/gui/waypoints.png");
 	private static final Identifier ROUTE_ICON = Identifier.fromNamespaceAndPath("skyruns", "textures/gui/route.png");
 	private static final Identifier VISUALS_ICON = Identifier.fromNamespaceAndPath("skyruns", "textures/gui/visuals.png");
-	private static final Identifier CRIMSON_ICON = Identifier.fromNamespaceAndPath("skyruns", "textures/gui/crimson-isle.png");
+	private static final Identifier DUNGEON_ICON = Identifier.fromNamespaceAndPath("skyruns", "textures/gui/dungeons.png");
+	private static final Identifier CRIMSON_ICON = Identifier.fromNamespaceAndPath("skyruns", "textures/gui/kuudra.png");
 	private static final Identifier SPIDER_ICON = Identifier.fromNamespaceAndPath("skyruns", "textures/gui/spiders-den.png");
 	private static final int CELL = 192, COLS = 8, SHEET_W = 1536, SHEET_H = 768;
 	/** 6.12.2026: the same symbols in one colour, for Classic's sidebar (set=line): 8 columns of 48 pixels. */
@@ -87,6 +88,7 @@ public final class App {
 			case WAYPOINTS -> WAYPOINT_ICON;
 			case ROUTE -> ROUTE_ICON;
 			case VISUALS -> VISUALS_ICON;
+			case DUNGEONS -> DUNGEON_ICON;
 			case CRIMSON -> CRIMSON_ICON;
 			case SPIDER -> SPIDER_ICON;
 			default -> null;

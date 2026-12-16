@@ -1,0 +1,102 @@
+package dev.skyruns.settings;
+
+import java.util.List;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
+
+/**
+ * An app of the settings' home screen (2.4, docs/SETTINGS-DASHBOARD.md): a name, its icon and the pages it holds - more than one are
+ * switched with a segmented control at the top of the app. The Profiles app has no pages: the settings screen draws its own view.
+ */
+public final class App {
+	/** The icon sheet (tools/icons/apps.html): 8 columns of 192 pixels, drawn smooth. */
+	private static final Identifier SHEET = Identifier.fromNamespaceAndPath("skyruns", "textures/gui/apps.png");
+	private static final Identifier BESTIARY_ICON = Identifier.fromNamespaceAndPath("skyruns", "textures/gui/bestiary.png");
+	private static final Identifier WAYPOINT_ICON = Identifier.fromNamespaceAndPath("skyruns", "textures/gui/waypoints.png");
+	private static final Identifier ROUTE_ICON = Identifier.fromNamespaceAndPath("skyruns", "textures/gui/route.png");
+	private static final Identifier VISUALS_ICON = Identifier.fromNamespaceAndPath("skyruns", "textures/gui/visuals.png");
+	private static final Identifier CRIMSON_ICON = Identifier.fromNamespaceAndPath("skyruns", "textures/gui/crimson-isle.png");
+	private static final Identifier SPIDER_ICON = Identifier.fromNamespaceAndPath("skyruns", "textures/gui/spiders-den.png");
+	private static final int CELL = 192, COLS = 8, SHEET_W = 1536, SHEET_H = 768;
+	/** 6.12.2026: the same symbols in one colour, for Classic's sidebar (set=line): 8 columns of 48 pixels. */
+	private static final Identifier LINES = Identifier.fromNamespaceAndPath("skyruns", "textures/gui/apps-line.png");
+
+	// the cells of the sheet, in the order of tools/icons/apps.html
+	static final int GENERAL = 0, LOOK = 1, SCREEN = 2, CHAT = 3, ITEMS = 4, TRAVEL = 5, MONEY = 6, PROFILES = 7, MINING = 8, COMBAT = 9,
+			FISHING = 10, FARMING = 11, FORAGING = 12, DESERT = 13, END = 14, DUNGEONS = 15, EVENTS = 16, AETHERION = 17, ABOUT = 18, EXTRA = 19,
+			AI = 20, SKYATTRIBUTE = 21, SKYFORGE = 22, ROLES = 23, CHROMA = 24, BESTIARY = 25;
+	public static final int WAYPOINTS = 26, ROUTE = 27;
+	static final int VISUALS = 28, CRIMSON = 29;
+	/** 5.2: Notifications (a bell) - cell 25 of the sheet, the one after Chroma (25-29 above are textures of their own). */
+	static final int NOTIFICATIONS = 30;
+	private static final int NOTIFICATIONS_CELL = 25;
+	/** 6.12.2026: the Spider's Den - a 1024 x 1024 texture of its own (tools/icons/apps.html, set=spider). */
+	static final int SPIDER = 31;
+
+	public final String title;
+	public final int icon;
+	/** The app's colour (its icon's): the accent of its header. */
+	public final int color;
+	public final List<Page> pages;
+
+	App(String title, int icon, int color, List<Page> pages) {
+		this.title = title;
+		this.icon = icon;
+		this.color = color;
+		this.pages = List.copyOf(pages);
+	}
+
+	/** The Profiles app: its own view, no pages. */
+	public boolean profiles() {
+		return icon == PROFILES;
+	}
+
+	/** An island or skill app whose main switch is off (its icon is pale and says "Off"). */
+	public boolean off() {
+		if (pages.isEmpty()) return false;
+		Opt m = pages.get(0).master();
+		return m != null && !m.on();
+	}
+
+	/** Whether this app holds the page (or a sub page of it). */
+	public boolean holds(Page p) {
+		while (p != null && p.parent() != null) p = p.parent();
+		return pages.contains(p);
+	}
+
+	/** The app's symbol alone, in one colour, {@code size} GUI pixels square. */
+	public static void glyph(GuiGraphicsExtractor g, int icon, float x, float y, float size, int argb) {
+		int cell = icon == NOTIFICATIONS ? NOTIFICATIONS_CELL : icon >= BESTIARY && icon <= CRIMSON ? icon + 1 : icon; // the sheet's order: after its 26 the six with a texture of their own
+		g.pose().pushMatrix();
+		g.pose().translate(x, y);
+		g.pose().scale(size / 48f, size / 48f);
+		g.blit(RenderPipelines.GUI_TEXTURED, LINES, 0, 0, (cell % COLS) * 48, (cell / COLS) * 48, 48, 48, 48, 48, 384, 192, argb);
+		g.pose().popMatrix();
+	}
+
+	/** Draws the icon, {@code size} GUI pixels square. */
+	public static void draw(GuiGraphicsExtractor g, int icon, float x, float y, float size, int argb) {
+		int cell = icon == NOTIFICATIONS ? NOTIFICATIONS_CELL : icon;
+		int u = (cell % COLS) * CELL, v = (cell / COLS) * CELL;
+		g.pose().pushMatrix();
+		g.pose().translate(x, y);
+		g.pose().scale(size / 64f, size / 64f);
+		Identifier custom = switch (icon) {
+			case BESTIARY -> BESTIARY_ICON;
+			case WAYPOINTS -> WAYPOINT_ICON;
+			case ROUTE -> ROUTE_ICON;
+			case VISUALS -> VISUALS_ICON;
+			case CRIMSON -> CRIMSON_ICON;
+			case SPIDER -> SPIDER_ICON;
+			default -> null;
+		};
+		if (custom != null) g.blit(RenderPipelines.GUI_TEXTURED, custom, 0, 0, 0, 0, 64, 64, 1024, 1024, 1024, 1024, argb);
+		else g.blit(RenderPipelines.GUI_TEXTURED, SHEET, 0, 0, u, v, 64, 64, CELL, CELL, SHEET_W, SHEET_H, argb);
+		g.pose().popMatrix();
+	}
+
+	/** A section of the home screen: a small heading over a row of apps. */
+	public record Section(String title, List<App> apps) {
+	}
+}

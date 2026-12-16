@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1, "id": "skyruns", "name": "Skyruns",
+  "version": "0.2.0+mc${mc}", "environment": "client",
+  "description": "Dungeon and Kuudra run companion. Open with /skyruns.",
+  "license": "MIT", "icon": "assets/skyruns/icon.png",
+  "mixins": ["skyruns.mixins.json"],
+  "entrypoints": {"client": ["dev.skyruns.Skyruns"]},
+  "depends": {"fabricloader": ">=0.20.1", "minecraft": "~${mc}", "java": ">=25", "fabric-api": "*"}
+}

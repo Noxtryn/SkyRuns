@@ -1,0 +1,29 @@
+plugins { id 'net.fabricmc.fabric-loom' version '1.19.7' }
+def mc = providers.gradleProperty('mc').getOrElse('26.2')
+def api = ['26.2':'0.161.1+26.2','26.3':'0.169.4+26.3'][mc]
+if (!api) throw new GradleException("Unsupported Minecraft $mc")
+group = 'dev.skyruns'
+version = "0.2.0+mc$mc"
+base.archivesName = 'skyruns'
+layout.buildDirectory = file("build/$mc")
+repositories { mavenCentral() }
+dependencies {
+    minecraft "com.mojang:minecraft:$mc"
+    implementation "net.fabricmc:fabric-loader:0.20.1"
+    implementation "net.fabricmc.fabric-api:fabric-api:$api"
+}
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+processResources {
+    inputs.property 'mc', mc
+    filesMatching('fabric.mod.json') { expand(mc: mc) }
+}
+jar { from 'LICENSE' }
+sourceSets.main.java.srcDir("src/mc${mc}/java")
+tasks.register('runChecks', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.skyruns.RunTest'
+    enableAssertions = true
+}
+test { enabled = false } // RunTest is a plain Java main, not a JUnit suite.
+check.dependsOn runChecks

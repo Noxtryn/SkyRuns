@@ -1,0 +1,38 @@
+# Skyruns
+
+Eigenständige Fabric-Clientmod für Dungeons und Kuudra. Die erste Alpha öffnet sich mit `/skyruns`. Java 25, Fabric Loader 0.20.1 und Fabric API für die passende Minecraft-Version werden benötigt.
+
+## Projektaufteilung
+
+SkyGlass betreut allgemeines SkyBlock, darunter Marktpreise, Welten, das allgemeine HUD und die Rennen im Dungeon Hub. Skyruns betreut Runs in den Katakomben und in Kuudras Höhle. Beide Projekte bauen unabhängig. Der Code für Glassy, Classic, UI und Dungeon-Anzeigen basiert auf [SkyGlass 6662b4e](https://github.com/Noxtryn/SkyGlass/tree/6662b4e) unter MIT. Änderungen am UI-Kern müssen zwischen den Repos abgeglichen werden.
+
+| Funktion | Allein | Mit SkyGlass 5.6 | Mit SkyGlass ab Split |
+|---|---|---|---|
+| Sitzungszähler, Profil, Themes | Skyruns | Skyruns | Skyruns |
+| Timer, Terminals, Spirit Leap | Skyruns | SkyGlass | Skyruns |
+| FPS | Skyruns | SkyGlass | SkyGlass |
+
+Fabric prüft beim Start die Mod-ID und den Metadaten-Schlüssel `skyruns_split`. Die Erkennung verändert keine SkyGlass-Einstellungen. Terminal- und Leap-Hilfen müssen separat aktiviert werden. Sie setzen die Run-Erkennung voraus. Der Zähler erfasst Eintritte anhand englischer Sidebar-Zeilen, keine Siege. Ein Verbindungswechsel kann einen neuen Eintritt auslösen. Keine automatischen Klicks.
+
+## Entwicklung
+
+- `./gradlew build -Pmc=26.2`
+- `./gradlew build -Pmc=26.3`
+- `python3 -m unittest discover -s server`
+
+Beide Builds verwenden dieselben Quellen und Tests. Nur QuadBatch benötigt wegen des RenderPipeline-Imports getrennte Dateien in src/mc26.2 und src/mc26.3. Beide Artefakte vor jedem Release prüfen. Der Workflow baut beide unabhängig. Die Icons liegen in src/main/resources/assets/skyruns, das Fabric-Icon ist die Glassy-Variante.
+
+## Profil und Cloud
+
+`config/skyruns/config.json` enthält nur Skyruns-Einstellungen. Der lokale Anzeigename ändert weder den Minecraft-Namen noch das SkyGlass-Profil. Die Cloud ist standardmäßig aus. Für den lokalen Test `python3 server/presence.py` starten, nach dem ersten Speichern bei geschlossenem Spiel `endpoint` auf `http://127.0.0.1:8787` setzen und im Profil die Cloud aktivieren.
+
+Der Client sendet einmal pro Minute eine zufällige Installations-ID und den Anzeigenamen an POST /v1/status. Der Entwicklungsserver zählt pro ID einmal in einem Zeitfenster von 150 Sekunden. Inaktive Einträge werden beim nächsten Aufruf entfernt. Die Daten bleiben im Arbeitsspeicher. Es gibt keine öffentliche Nutzerliste. Vor einem öffentlichen Betrieb sind Authentisierung, Missbrauchsschutz, Löschkonzept und HTTPS erforderlich.
+
+Der Assistent hat eine Eingabemaske und einen asynchronen Client für POST /v1/chat mit dem Feld question und dem erwarteten Antwortfeld answer. Der lokale Server antwortet mit 503. Ein KI-Dienst ist noch nicht angebunden. SkyGlass nutzt zusätzlich signierte Anfragen, Streaming und Kontingente. Keine SkyGlass-Zugangsdaten oder privaten Inhalte übernehmen.
+
+## Nächste Schritte vor Freigabe
+
+1. Beide Versionen mit echten Hypixel-Sidebars und jeweils allein, mit installiertem SkyGlass 5.6 und mit dem Split-Build testen. Kuudra-Wellen, Siege und Dungeon-Punkte ergänzen.
+2. Three Weirdos und die Truhenbewertung mit Preisquelle portieren. Die frühere ESP-Funktion ist nicht enthalten. Den SkyGlass-Split erst nach Prüfung der Funktionslücken veröffentlichen.
+3. Übrige allgemeine Funktionen einzeln auf Überschneidungen prüfen, insbesondere HUD-Editor, Profile, Nutzeranzeige, Chat und KI. Die getrennten Profile und Zähler beibehalten.
+4. Signierten Skyruns-Dienst konfigurieren und die Kompatibilität der beiden Clients prüfen.

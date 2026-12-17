@@ -1,5 +1,7 @@
 # Skyruns · gemeinsame Arbeitsregeln
 
+KI-Assistenten dürfen Minecraft niemals starten, auch nicht über Launcher, Gradle, Testskripte oder im Hintergrund. Prüfe Änderungen über Builds, Paketprüfungen und Tests ohne Spielstart. Spieltests führen ausschließlich die Entwickler selbst durch.
+
 Dieses Repository ist die gemeinsame Grundlage für zwei Entwickler und ihre KI-Assistenten. Arbeite immer im Auftrag des gerade angemeldeten Entwicklers. Verwende dessen lokale Git-Identität und dessen GitHub-Anmeldung. Keine Tokens, Passwörter oder privaten Konfigurationsdateien im Chat, in Logs oder im Repo. Der öffentliche Quellcode allein gibt keine Schreibrechte.
 
 ## Vor jeder Aufgabe
@@ -13,7 +15,7 @@ Dieses Repository ist die gemeinsame Grundlage für zwei Entwickler und ihre KI-
 
 - Skyruns betreut Dungeons und Kuudra. SkyGlass betreut allgemeines SkyBlock. Die Mods funktionieren getrennt. Prüfe Überschneidungen mit SkyGlass einschließlich älterer Versionen.
 - 26.2 und 26.3 sind gleichberechtigt. Gemeinsame Funktionen gehören in src/main, nur technische Abweichungen nach src/mc26.2 und src/mc26.3. Prüfe Glassy und Classic. Bewahre MIT- und BSD-Hinweise.
-- Baue beide Ziele nacheinander mit dem Gradle Wrapper und JDK 25. Unter Windows verwende .\gradlew.bat und in PowerShell Anführungszeichen um "-Pmc=26.2" oder "-Pmc=26.3". Unter Linux/macOS verwende ./gradlew. Führe auch die Tests in server aus. Prüfe beim Ändern der UI beide Clients. Unterscheide Build, Offline-Test und echten Hypixel-Test im Bericht.
+- Baue beide Ziele nacheinander mit dem Gradle Wrapper und JDK 25. Unter Windows verwende .\gradlew.bat und in PowerShell Anführungszeichen um "-Pmc=26.2" oder "-Pmc=26.3". Unter Linux/macOS verwende ./gradlew. Führe auch die Tests in server aus. Prüfe die JARs mit Python 3 und tools/check_package.py. Kennzeichne Spieltests als offen, wenn keine Ergebnisse der Entwickler vorliegen.
 - Keine persönlichen Launcher-Pfade, Zugangsdaten, privaten Serverdaten oder fremden Spielprofile übernehmen. Keine Signaturprüfungen ausschalten. Externe Moduldienste bleiben ohne Einwilligung aus.
 
 ## Push und Release

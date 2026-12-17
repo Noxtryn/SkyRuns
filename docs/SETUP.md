@@ -8,6 +8,8 @@
 4. Bei einer neuen Installation `git clone https://github.com/Noxtryn/SkyRuns.git` und `cd SkyRuns` ausführen. Eine vorhandene Arbeitskopie über die Regeln in [AGENTS.md](../AGENTS.md) aktualisieren. Nicht über lokale Arbeit klonen.
 5. Mit `git remote -v`, `git status -sb`, `git config user.name`, `git config user.email` und `gh repo view Noxtryn/SkyRuns --json viewerPermission` prüfen, welches Projekt, welche Commit-Identität und welcher Zugriff aktiv sind.
 
+Diese Befehle bauen und prüfen die Mod ohne Spielstart. Minecraft wird ausschließlich von den Entwicklern selbst gestartet.
+
 ## Windows mit PowerShell
 
 ```powershell
@@ -15,9 +17,8 @@ java -version
 .\gradlew.bat --version
 .\gradlew.bat build "-Pmc=26.2"
 .\gradlew.bat build "-Pmc=26.3"
+py -3 tools/check_package.py
 py -3 -m unittest discover -s server
-.\gradlew.bat runClient "-Pmc=26.2"
-.\gradlew.bat runClient "-Pmc=26.3"
 ```
 
 ## Linux oder macOS
@@ -27,12 +28,11 @@ java -version
 ./gradlew --version
 ./gradlew build -Pmc=26.2
 ./gradlew build -Pmc=26.3
+python3 tools/check_package.py
 python3 -m unittest discover -s server
-./gradlew runClient -Pmc=26.2
-./gradlew runClient -Pmc=26.3
 ```
 
-Jeden Client vor dem nächsten Start schließen. Die Entwicklungsinstanzen liegen in `run/26.2` und `run/26.3`. Die fertigen Dateien liegen in `build/26.2/libs` und `build/26.3/libs`. Für ein echtes Spielprofil die [Installationshinweise](../README.md) verwenden. Der Entwicklungsclient ersetzt keine Minecraft-Anmeldung. Die optionale Python-Anwendung unter server ist ein lokaler Testdienst für den Onlinezähler. Ein KI-Backend ist nicht enthalten.
+Die fertigen Dateien liegen in `build/26.2/libs` und `build/26.3/libs`. Für ein echtes Spielprofil die [Installationshinweise](../README.md) verwenden. Der Entwicklungsclient ersetzt keine Minecraft-Anmeldung. Die optionale Python-Anwendung unter server ist ein lokaler Testdienst für den Onlinezähler. Ein KI-Backend ist nicht enthalten.
 
 ## Gemeinsam arbeiten
 
@@ -46,3 +46,5 @@ Beide Rechner synchronisieren beim Start einer Aufgabe und vor dem Push. Ein lau
 | „Release 0.4.1“ | Beispiel für eine neue Zielversion. Nach erfolgreicher Prüfung den passenden Tag pushen und den gemeinsamen Release überwachen |
 
 Der [Release-Workflow](../.github/workflows/release.yml) wird nur durch einen neuen Versions-Tag ausgelöst. GitHub Actions muss für das Repo erlaubt sein. Bei fehlgeschlagenem Lauf zuerst prüfen, ob schon ein Release existiert. Vorhandene Tags nie verschieben. Ein normaler Push startet ausschließlich die Build-Prüfung.
+
+[Gemeinsamer Ablauf mit Aufgabenverteilung und Übergabe](TEAM.md)

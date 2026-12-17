@@ -7,6 +7,8 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.*;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
@@ -17,6 +19,13 @@ public final class Skyruns implements ClientModInitializer {
     public static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("Skyruns");
     public static String version() { return FabricLoader.getInstance().getModContainer("skyruns").orElseThrow().getMetadata().getVersion().getFriendlyString(); }
     public static int starts(boolean dungeon) { return dungeon ? runs.dungeons : runs.kuudra; }
+    public static int wins(boolean dungeon) { return dungeon ? runs.dungeonWins : runs.kuudraWins; }
+    private static void onRunMessage(String message) {
+        var c = GlassConfig.get();
+        if (!c.tracking || runs.board.mode() == RunBoard.Mode.LOBBY) return;
+        if (runs.board.mode() == RunBoard.Mode.DUNGEONS ? c.dungeons : c.kuudra)
+            runs.message(message, System.currentTimeMillis());
+    }
     public static RunBoard board() { return runs.board; }
     public static boolean skyglass, legacy;
     public static boolean ownsDungeon() { return !legacy && runs.board.mode() == RunBoard.Mode.DUNGEONS; }
@@ -27,6 +36,12 @@ public final class Skyruns implements ClientModInitializer {
         GlassConfig.load();
         skyglass = FabricLoader.getInstance().isModLoaded("skyglass");
         legacy = FabricLoader.getInstance().getModContainer("skyglass").map(mod -> !mod.getMetadata().containsCustomValue("skyruns_split")).orElse(false);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> runs.reset());
+        // Observe system messages before optional overlays replace or suppress them.
+        ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
+            if (!overlay) onRunMessage(message.getString());
+            return true;
+        });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) ->
             dispatcher.register(ClientCommands.literal("skyruns").executes(c -> { open = true; return 1; })));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
@@ -54,7 +69,7 @@ public final class Skyruns implements ClientModInitializer {
             if (mc.gui.screen() != null) return;
             if (!skyglass && GlassConfig.get().fps && !com.odtheking.dungeonmod.features.impl.render.PerformanceHUD.INSTANCE.getEnabled()) g.text(mc.font, mc.getFps()+" FPS", 16, 20, 0xFF000000 | GlassConfig.get().accent, true);
             if (runs.board.mode()==RunBoard.Mode.LOBBY || !GlassConfig.get().hud || legacy) return;
-            RunHud.draw(g,mc.font,runs.board,runs.timer(System.currentTimeMillis()));
+            RunHud.draw(g,mc.font,runs.board,runs.timer(System.currentTimeMillis()), runs.finished());
         });
         System.out.println("[Skyruns] ready, SkyGlass=" + skyglass);
     }

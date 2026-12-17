@@ -10,6 +10,7 @@ import com.odtheking.dungeonmod.utils.render.getStringWidth
 import com.odtheking.dungeonmod.utils.render.text
 import com.odtheking.dungeonmod.utils.skyblock.SplitRow
 import com.odtheking.dungeonmod.utils.skyblock.SplitsManager.currentRows
+import com.odtheking.dungeonmod.utils.skyblock.SplitsManager.dungeonRun
 import com.odtheking.dungeonmod.utils.skyblock.floor7SplitGroup
 import com.odtheking.dungeonmod.utils.toFixed
 
@@ -41,7 +42,7 @@ object Splits : Module(
         val displayRows = mutableListOf<SplitRow>()
         segments.forEachIndexed { index, row ->
             displayRows.add(row)
-            if (bossEntrySplit && index == 2 && rows.size > 3) {
+            if (bossEntrySplit && index == 2 && dungeonRun() && segments.take(3).all { it.time > 0 && !it.isCurrent }) {
                 val bossTime = segments.take(3).sumOf { it.time }
                 val bossTickTime = segments.take(3).sumOf { it.tickTime }
                 displayRows.add(SplitRow("§9Boss Entry", bossTime, bossTickTime, isCurrent = false))

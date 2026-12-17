@@ -7,7 +7,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public final class RunHud {
-    public static void draw(GuiGraphicsExtractor g, Font font, RunBoard b, String elapsed) {
+    public static void draw(GuiGraphicsExtractor g, Font font, RunBoard b, String elapsed, boolean finished) {
         var c=GlassConfig.get();
         boolean dungeon=b.mode()==RunBoard.Mode.DUNGEONS;
         String label=dungeon?"Dungeons":"Kuudra";
@@ -20,6 +20,10 @@ public final class RunHud {
         } else {
             if (c.wave && !b.wave().isEmpty()) detail="Wave "+b.wave();
             if (c.submerge && !b.submerge().isEmpty()) detail+="   Dive "+b.submerge();
+        }
+        if (!finished && (dungeon ? c.dungeonPhase : c.kuudraPhase)) {
+            String phase = com.odtheking.dungeonmod.utils.skyblock.SplitsManager.INSTANCE.compactPhase(dungeon);
+            if (!phase.isBlank()) detail += "   " + phase;
         }
         detail=detail.strip();
         int w=Math.max(font.width(label),font.width(detail))+16, h=detail.isEmpty()?22:35;

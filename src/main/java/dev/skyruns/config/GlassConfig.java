@@ -9,7 +9,7 @@ public final class GlassConfig {
     private static GlassConfig instance = new GlassConfig();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("skyruns/config.json");
     private static final com.google.gson.Gson JSON = new GsonBuilder().setPrettyPrinting().create();
-    public boolean fps;
+    public boolean fps, dungeonPhase, kuudraPhase;
     public volatile boolean moduleOnline;
     public boolean floor=true, tier=true, wave=true, submerge=true, score=true, cleared=true, showTime=true, right;
     public int hudY=38;

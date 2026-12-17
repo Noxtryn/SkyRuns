@@ -24,13 +24,13 @@ Die neue Einstellung wird über eine echte Funktion freigeschaltet. Für vorbere
 
 ## Übergabe zwischen den beiden Projekten
 
-SkyGlass markiert die Trennung über den Fabric-Metadatenschlüssel `skyruns_split`. Vor einer gemeinsamen Veröffentlichung einmal ohne SkyGlass, mit der vorherigen Version und mit der getrennten Version starten. Kontrollieren, dass kein HUD zweimal erscheint. Den gemeinsamen Quellstand für beide Minecraft-Versionen bauen und beide Artefakte testen. Änderungen an den beiden QuadBatch-Dateien zusammen prüfen.
+SkyGlass markiert die Trennung über den Fabric-Metadatenschlüssel `skyruns_split`. Die Entwickler testen manuell ohne SkyGlass, mit der vorherigen Version und mit der getrennten Version. Kontrollieren, dass kein HUD zweimal erscheint. Den gemeinsamen Quellstand für beide Minecraft-Versionen bauen und beide Artefakte testen. Änderungen an den beiden QuadBatch-Dateien zusammen prüfen.
 
 ## Nächste Ausbauschritte
 
 - Echte, anonymisierte Sidebar-Beispiele für F1–F7, M1–M7 und T1–T5 als Regressionstests sammeln.
-- Siege, Abbrüche und reine Eintritte getrennt auswerten. Bis zur sicheren Erkennung zählt die Sitzung ausschließlich Eintritte.
-- Truhenbewertung, Three Weirdos und den KI-Dienst jeweils als unabhängige Erweiterung integrieren.
+- Siege, Abbrüche und reine Eintritte getrennt auswerten. Der Zähler wertet nur eindeutige Abschlussmeldungen im aktiven Modus als Sieg. Einträge ohne Bestätigung bleiben offen.
+- Croesus und Three Weirdos manuell prüfen und den KI-Dienst unabhängig anbinden.
 
 ## Modulschicht ab 0.4.0
 
@@ -45,4 +45,8 @@ Die [69 Moduldateien](MODULES.md) stammen aus der bereitgestellten DungeonMod 0.
 
 ### Prüfreihenfolge
 
-Erst beide Versionen bauen. Danach je Version mit und ohne SkyGlass den Start, die Suche, einen Modulwechsel, die Tastenzuweisung und die Speicherung nach einem Neustart testen. Für Hypixel-Tests einzelne Module bewusst einschalten. Ein Menütest allein bestätigt weder Serverdaten noch Preisquellen, externe Dienste oder vollständige Solver-Funktion.
+Automatisch beide Versionen bauen und die JARs prüfen. Nur die Entwickler testen manuell je Version mit und ohne SkyGlass den Start, die Suche, einen Modulwechsel, die Tastenzuweisung und die Speicherung nach einem Neustart. Für Hypixel-Tests einzelne Module bewusst einschalten. Ein Menütest allein bestätigt weder Serverdaten noch Preisquellen, externe Dienste oder vollständige Solver-Funktion.
+
+## Zwischenzeiten
+
+DungeonMods SplitsManager erkennt die Meldungen und versorgt sowohl das ausführliche Splits-Modul als auch die optionale kompakte Phasenanzeige im RunHud. SplitTimeline verarbeitet die Reihenfolge und berechnet lokale Zeiten und Server-Ticks. Bei fehlenden Grenzen bleibt ein Abschnitt bei null und erhält keinen Rekord. Die Gesamtdauer braucht die erste Meldung. Die Sitzungszeit in Runs beginnt unabhängig davon bei der Sidebar-Erkennung. SplitTest prüft die Berechnung ohne Spielstart mit den Kuudra-Mustern des Moduls.

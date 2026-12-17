@@ -1,5 +1,7 @@
 # Skyruns
 
+**Teamarbeit** · [Aufgabenteilung, Synchronisierung und gemeinsame Abnahme](docs/TEAM.md)
+
 Skyruns ist eine eigenständige Fabric-Clientmod für Dungeons und Kuudra. Öffne die Einstellungen im Spiel mit `/skyruns`.
 
 **Neu im Team?** Gib deiner KI den [Startprompt](docs/STARTPROMPT.md). Für den Rechner gibt es eine [Einrichtungsanleitung](docs/SETUP.md) und für die Entwicklung den [Modulkatalog mit Quellpfaden](docs/MODULES.md).
@@ -48,7 +50,7 @@ SkyGlass betreut allgemeines SkyBlock, darunter Marktpreise, Welten, das allgeme
 | Timer, Terminals, Spirit Leap | Skyruns | SkyGlass | Skyruns |
 | FPS | Skyruns | SkyGlass | SkyGlass |
 
-Fabric prüft beim Start die Mod-ID und den Metadaten-Schlüssel `skyruns_split`. Die Erkennung verändert keine SkyGlass-Einstellungen. Terminal- und Leap-Hilfen müssen separat aktiviert werden. Sie setzen die Run-Erkennung voraus. Der Zähler erfasst Eintritte anhand englischer Sidebar-Zeilen, keine Siege. Ein Verbindungswechsel kann einen neuen Eintritt auslösen. Die einfachen Skyruns-Hilfen setzen Markierungen. Aktivierte Terminal- und Leap-Module übernehmen die jeweilige Anzeige.
+Fabric prüft beim Start die Mod-ID und den Metadaten-Schlüssel `skyruns_split`. Die Erkennung verändert keine SkyGlass-Einstellungen. Terminal- und Leap-Hilfen müssen separat aktiviert werden. Sie setzen die Run-Erkennung voraus. Die Sitzung zählt Eintritte anhand englischer Sidebar-Zeilen. **Confirmed wins** zählt je erkanntem Run höchstens eine passende Abschlussmeldung. Dabei stoppt der lokale Timer. Fehlende Meldungen werden nicht als Niederlagen gewertet. Ein Verbindungswechsel kann einen neuen Eintritt auslösen. Die einfachen Skyruns-Hilfen setzen Markierungen. Aktivierte Terminal- und Leap-Module übernehmen die jeweilige Anzeige.
 
 ## Entwicklung
 
@@ -75,7 +77,7 @@ Der Assistent hat eine Eingabemaske und einen asynchronen Client für POST /v1/c
 
 ## Nächste Schritte vor Freigabe
 
-1. Beide Versionen mit echten Hypixel-Sidebars und jeweils allein, mit installiertem SkyGlass 5.6 und mit dem Split-Build testen. Die erkannten Werte mit Live-Daten vergleichen und einen separaten Siegzähler ergänzen.
+1. Beide Versionen mit echten Hypixel-Sidebars und jeweils allein, mit installiertem SkyGlass 5.6 und mit dem Split-Build testen. Die erkannten Werte mit Live-Daten vergleichen und die Siegmeldungen mit weiteren Beispielen prüfen.
 2. Three Weirdos, Croesus, die Karte und die einzelnen Bossphasen mit echten Runs prüfen. Die SkyGlass-Trennung separat testen.
 3. Übrige allgemeine Funktionen einzeln auf Überschneidungen prüfen, insbesondere HUD-Editor, Profile, Nutzeranzeige, Chat und KI. Die getrennten Profile und Zähler beibehalten.
 4. Signierten Skyruns-Dienst konfigurieren und die Kompatibilität der beiden Clients prüfen.

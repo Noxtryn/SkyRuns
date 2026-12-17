@@ -10,6 +10,7 @@ import com.odtheking.dungeonmod.utils.handlers.ServerTick
 import com.odtheking.dungeonmod.utils.handlers.schedule
 import com.odtheking.dungeonmod.utils.modMessage
 import com.odtheking.dungeonmod.utils.skyblock.dungeon.DungeonListener
+import com.odtheking.dungeonmod.utils.skyblock.dungeon.Floor
 
 data class Split(val regex: Regex, val name: String, var time: Long = 0L, var ticks: Long = 0L)
 data class SplitsGroup(val splits: List<Split>, val personalBest: PersonalBest?)
@@ -31,7 +32,7 @@ object SplitsManager {
 
     private fun startRun() {
         currentSplits = when (LocationUtils.currentArea) {
-            Island.Dungeon -> buildDungeonSplits() ?: return
+            Island.Dungeon -> buildDungeonSplits() ?: SplitsGroup(emptyList(), null)
             Island.Kuudra -> buildKuudraSplits() ?: return
             else -> SplitsGroup(emptyList(), null)
         }
@@ -41,6 +42,7 @@ object SplitsManager {
         val floor = DungeonListener.floor ?: return null
 
         val splits = dungeonSplits[floor.floorNumber].toMutableList().apply {
+            if (floor == Floor.F7) removeLast() // Wither King appears only in M7.
             addAll(0, listOf(
                 Split(MORT_REGEX, "§2Blood Open"),
                 Split(BLOOD_OPEN_REGEX, "§bBlood Clear"),
@@ -64,36 +66,32 @@ object SplitsManager {
 
     private fun onSplitMessage(message: String) {
         val splits = currentSplits.splits
-        val split = splits.find { it.regex.matches(message) } ?: return
-        if (split.time != 0L) return
-
-        split.time = System.currentTimeMillis()
-        split.ticks = ServerTick.now
-
-        val index = splits.indexOf(split)
-        if (index == 0) return
-
-        val previous = splits[index - 1]
-        val segmentTime = (split.time - previous.time) / 1000f
-
-        if (!displayAllowed()) return
-        if (index == splits.lastIndex) finishRun(index, segmentTime)
-        else currentSplits.personalBest?.time(previous.name, segmentTime, "s§7!", "§6${previous.name} §7took §6", Splits.enabled)
-    }
-
-    private fun finishRun(totalIndex: Int, lastSegmentTime: Float) {
+        val index = SplitTimeline.record(splits, message, System.currentTimeMillis(), ServerTick.now)
+        if (index <= 0 || !displayAllowed()) return
         val rows = currentRows()
-        val splits = currentSplits.splits
-        val personalBest = currentSplits.personalBest
-
+        val previous = rows[index - 1]
+        val pb = currentSplits.personalBest
+        fun save(row: SplitRow) {
+            if (row.time > 0) pb?.time(row.name, row.time / 1000f, "s§7!", "§6${row.name} §7took §6", Splits.enabled)
+        }
+        save(previous)
+        if (index != splits.lastIndex) return
+        save(rows.last())
         schedule(10) {
-            if (rows.isEmpty()) return@schedule
-            personalBest?.time(splits[totalIndex - 1].name, lastSegmentTime, "s§7!", "§6${splits[totalIndex - 1].name} §7took §6", Splits.enabled)
-            personalBest?.time(splits[totalIndex].name, rows.last().time / 1000f, "s§7!", "§6Total time §7took §6", Splits.enabled)
-            rows.forEachIndexed { i, row ->
-                if (Splits.enabled) modMessage("§6${if (i == rows.lastIndex) "Total" else row.name} §7took §6${formatTime(row.time)}§7.")
+            if (Splits.enabled) rows.filter { it.time > 0 }.forEach { row ->
+                modMessage("§6${row.name} §7took §6${formatTime(row.time)}§7.")
             }
         }
+    }
+
+    fun dungeonRun() = LocationUtils.currentArea == Island.Dungeon
+
+    fun compactPhase(dungeon: Boolean): String {
+        if (LocationUtils.currentArea != (if (dungeon) Island.Dungeon else Island.Kuudra)) return ""
+        if (Splits.enabled && displayAllowed()) return ""
+        val splits = currentSplits.splits
+        if (splits.lastOrNull()?.time != 0L) return ""
+        return currentSplitName()?.replace(Regex("§."), "") ?: ""
     }
 
     private fun displayAllowed(): Boolean = when (LocationUtils.currentArea) {
@@ -111,29 +109,7 @@ object SplitsManager {
     fun currentRows(): List<SplitRow> {
         val splits = currentSplits.splits
         if (splits.isEmpty() || !displayAllowed()) return emptyList()
-        if (splits[0].time == 0L) return splits.map { SplitRow(it.name, 0L, 0L, isCurrent = false) }
-
-        val last = splits.last()
-        val latestTime = if (last.time != 0L) last.time else System.currentTimeMillis()
-        val latestTicks = if (last.ticks != 0L) last.ticks else ServerTick.now
-
-        val times = LongArray(splits.size).apply { this[splits.lastIndex] = latestTime - splits.first().time }
-        val ticks = LongArray(splits.size).apply { this[splits.lastIndex] = latestTicks - splits.first().ticks }
-
-        var currentIndex = -1
-        for (i in 0 until splits.lastIndex) {
-            val next = splits[i + 1]
-            if (next.time != 0L) {
-                times[i] = next.time - splits[i].time
-                ticks[i] = next.ticks - splits[i].ticks
-            } else {
-                times[i] = latestTime - splits[i].time
-                ticks[i] = latestTicks - splits[i].ticks
-                currentIndex = i
-                break
-            }
-        }
-        return splits.indices.map { i -> SplitRow(splits[i].name, times[i], ticks[i], isCurrent = i == currentIndex) }
+        return SplitTimeline.rows(splits, System.currentTimeMillis(), ServerTick.now)
     }
 }
 

@@ -1,6 +1,7 @@
 """Check the exact jar that will be distributed, using the Python standard library."""
 import json
 from pathlib import Path
+import re
 import struct
 import sys
 import zipfile
@@ -21,6 +22,12 @@ def check(mc):
                      "dev/skyruns/Skyruns.class", "com/odtheking/dungeonmod/DungeonCore.class",
                      "assets/dungeonmod/rooms.json", mod["accessWidener"], mod["icon"]):
             assert package.getinfo(file).file_size > 0, file
+        catalog = (root / "docs/MODULES.md").read_text(encoding="utf-8")
+        modules = re.findall(r"^- .*?\(\.\./src/main/kotlin/([^)]+)\.kt\)", catalog, re.M)
+        assert len(set(modules)) == len(modules) >= 69, "Incomplete or duplicate module catalog"
+        for module in modules:
+            assert (root / "src/main/kotlin" / (module + ".kt")).is_file(), module
+            assert package.getinfo(module + ".class").file_size > 0, module
         for nested in mod["jars"]:
             assert package.getinfo(nested["file"]).file_size > 0
         for conf in mod["mixins"]:

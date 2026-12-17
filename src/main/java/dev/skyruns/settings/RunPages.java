@@ -14,6 +14,7 @@ final class RunPages {
             .group("Session","Requires automatic tracking.",
                 feature("Track Catacombs",c->c.dungeons,(c,v)->c.dungeons=v),
                 info("Runs started",()->String.valueOf(Skyruns.starts(true))),
+                info("Confirmed wins",()->String.valueOf(Skyruns.wins(true))),
                 info("Current floor",()->Skyruns.board().mode()==DUNGEONS?shown(Skyruns.board().level()):"—"));
         var display=new Page("Progress","Fields from the dungeon sidebar.",Symbols.STAR,VIOLET);
         var helpers=new Page("Helpers","Visual guides for dungeon menus.",Symbols.SKULL,VIOLET);
@@ -22,6 +23,7 @@ final class RunPages {
             helpers.group("Integration","",info("Dungeon overlays",()->"SkyGlass"));
         } else {
             display.group("Run HUD","Only values shown by the server appear.",
+                sw("Current phase",c->c.dungeonPhase,(c,v)->c.dungeonPhase=v).keywords("splits stage boss").note("Full Splits display takes priority"),
                 sw("Floor",c->c.floor,(c,v)->c.floor=v),
                 sw("Cleared percentage",c->c.cleared,(c,v)->c.cleared=v),
                 sw("Team score",c->c.score,(c,v)->c.score=v));
@@ -38,11 +40,13 @@ final class RunPages {
             .group("Session","Requires automatic tracking.",
                 feature("Track Kuudra",c->c.kuudra,(c,v)->c.kuudra=v),
                 info("Runs started",()->String.valueOf(Skyruns.starts(false))),
+                info("Confirmed wins",()->String.valueOf(Skyruns.wins(false))),
                 info("Current tier",()->Skyruns.board().mode()==KUUDRA?shown(Skyruns.board().level()):"—"));
         var phases=new Page("Phases","Wave and submerge information.",Symbols.STAR,CORAL);
         if (Skyruns.legacy) phases.group("Integration","",info("Phase HUD",()->"SkyGlass"));
         else phases.group("Run HUD","Uses the server countdown when visible.",
-            sw("Tier",c->c.tier,(c,v)->c.tier=v),
+            sw("Current phase",c->c.kuudraPhase,(c,v)->c.kuudraPhase=v).keywords("splits stage boss").note("Full Splits display takes priority"),
+                sw("Tier",c->c.tier,(c,v)->c.tier=v),
             sw("Wave",c->c.wave,(c,v)->c.wave=v),
             sw("Submerge countdown",c->c.submerge,(c,v)->c.submerge=v));
         phases.group("Live","",info("Wave",()->shown(Skyruns.board().wave())),

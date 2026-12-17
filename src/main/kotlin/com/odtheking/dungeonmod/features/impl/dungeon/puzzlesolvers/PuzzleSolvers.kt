@@ -103,7 +103,6 @@ object PuzzleSolvers : Module(
     private val failRegex = Regex("^PUZZLE FAIL! (\\w{1,16}) .+$|^\\[STATUE] Oruo the Omniscient: (\\w{1,16}) chose the wrong answer! I shall never forget this moment of misrememberance\\.$")
     private val puzzleTimersMap = hashMapOf<String, PuzzleTimer>()
     private data class PuzzleTimer(val timeEntered: Long = System.currentTimeMillis(), var sentMessage: Boolean = false)
-    private val weirdosRegex = Regex("\\[NPC] (.+): (.+).?")
 
     private inline val isInPuzzle get() = DungeonUtils.currentRoom?.data?.type == RoomType.PUZZLE
 
@@ -169,7 +168,7 @@ object PuzzleSolvers : Module(
                     .withClickEvent(ClickEvent.RunCommand("gfs architect's first draft 1"))
                     .withHoverEvent(HoverEvent.ShowText(Component.literal("Click to fetch the architect's draft"))))
             }
-            if (weirdosSolver) weirdosRegex.find(message)?.destructured?.let { (npc, message) -> WeirdosSolver.onNPCMessage(npc, message) }
+            if (weirdosSolver) WeirdosSolver.onNPCMessage(message)
             if (quizSolver) QuizSolver.onMessage(message)
         }
 

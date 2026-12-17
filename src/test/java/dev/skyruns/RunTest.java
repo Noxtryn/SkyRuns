@@ -7,6 +7,7 @@ public class RunTest {
     public static void main(String[] args) {
         checkWins();
         SplitTest.check();
+        checkWeirdos();
         Runs r = new Runs();
         r.update(RunBoard.parse("Dungeon Hub"),0);
         assert r.board.mode()==LOBBY;
@@ -25,6 +26,19 @@ public class RunTest {
         for(int i=0;i<4;i++) r.update(RunBoard.EMPTY,64000);
         assert r.board.mode()==LOBBY;
         assert RunBoard.parse("Kuudra Teeth: 4").mode()==LOBBY;
+    }
+
+    private static void checkWeirdos() {
+        var parser = com.odtheking.dungeonmod.features.impl.dungeon.puzzlesolvers.WeirdosDialogue.INSTANCE;
+        String clue = "[NPC] Ramona: The reward is not in my chest!";
+        var match = parser.parse("  §e" + clue + "§r ");
+        assert match.getReward() && match.getNpc().equals("Ramona");
+        assert !parser.parse("[NPC] Alex: The reward is in my chest.").getReward();
+        assert parser.parse("[NPC] Alex: At least one of them is lying, and the reward is not in Sam’s chest.").getReward();
+        assert parser.parse("Party > Steve: " + clue) == null;
+        assert parser.parse(clue + " extra") == null;
+        assert parser.parse("[NPC] Alex: My chest has the rewardX") == null;
+        assert parser.parse("[NPC] Alex: The reward is not in my chest. They are both lying.").getReward() == false;
     }
 
     private static void checkWins() {

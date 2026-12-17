@@ -9,6 +9,7 @@ import com.odtheking.dungeonmod.events.SetSlotEvent
 import com.odtheking.dungeonmod.events.core.on
 import com.odtheking.dungeonmod.features.Module
 import com.odtheking.dungeonmod.features.impl.dungeon.Croesus.cachedPrices
+import com.odtheking.dungeonmod.features.impl.dungeon.ChestPreview
 import com.odtheking.dungeonmod.utils.*
 import com.odtheking.dungeonmod.utils.render.text
 import net.minecraft.ChatFormatting
@@ -34,7 +35,6 @@ object Vesuvius : Module(
 
     private val previewEnchantedBookRegex = Regex("^Enchanted Book \\(?([\\w ]+) (\\w+)\\)$")
     private val previewEssenceRegex = Regex("^(\\w+) Essence x(\\d+)$")
-    private val shardRegex = Regex("^([A-Za-z' ]+) Shard(?: x(\\d+))?$")
     private val teethRegex = Regex("^Kuudra Teeth x(\\d+)$")
     private val pearlRegex = Regex("^Heavy Pearl x(\\d+)$")
     private val chestRegex = Regex("^((Free|Paid) Chest)|(Kuudra - .+)$")
@@ -106,10 +106,7 @@ object Vesuvius : Module(
             return price * quantity.toDouble() * essenceBonus
         }
 
-        shardRegex.find(item)?.let { shard ->
-            val price = cachedPrices["SHARD_${shard.groupValues[1].uppercase().replace(" ", "_")}"] ?: 0.0
-            return price * (shard.groupValues.getOrNull(2)?.toDoubleOrNull() ?: 1.0)
-        }
+        ChestPreview.shardPrice(item, cachedPrices)?.let { return it }
 
         teethRegex.find(item)?.destructured?.let { (quantity) ->
             val price = cachedPrices["KUUDRA_TEETH"] ?: 0.0

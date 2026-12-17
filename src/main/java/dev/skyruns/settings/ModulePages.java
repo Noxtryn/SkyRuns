@@ -59,6 +59,13 @@ public final class ModulePages {
                 Opt enable=sim?button("Start simulator",m::onKeybind):
                     feature("Enabled",c->m.getEnabled(),(c,v)->{ if (m.getEnabled()!=v) m.toggle(); });
                 detail.group("Module",id.equals("ChatCommands")?"May send chat and party commands. Review each switch before enabling.":"",enable);
+                if (id.equals("Croesus") || id.equals("Vesuvius")) {
+                    detail.group("Market prices", "Enable Module network access in Community, then use Refresh Prices in Croesus.",
+                        info("Price cache", () -> {
+                            int count = com.odtheking.dungeonmod.features.impl.dungeon.Croesus.INSTANCE.getCachedPrices().size();
+                            return count == 0 ? "No prices" : count + " prices";
+                        }));
+                }
                 var rows=new ArrayList<Opt>();
                 for(var setting:m.getSettings().values()) {
                     if (!(setting instanceof RenderableSetting<?> s) || s.getHidden()) continue;

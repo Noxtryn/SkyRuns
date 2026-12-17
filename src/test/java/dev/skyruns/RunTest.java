@@ -8,6 +8,7 @@ public class RunTest {
         checkWins();
         SplitTest.check();
         checkWeirdos();
+        checkChestPreview();
         Runs r = new Runs();
         r.update(RunBoard.parse("Dungeon Hub"),0);
         assert r.board.mode()==LOBBY;
@@ -26,6 +27,22 @@ public class RunTest {
         for(int i=0;i<4;i++) r.update(RunBoard.EMPTY,64000);
         assert r.board.mode()==LOBBY;
         assert RunBoard.parse("Kuudra Teeth: 4").mode()==LOBBY;
+    }
+
+    private static void checkChestPreview() {
+        var parser = com.odtheking.dungeonmod.features.impl.dungeon.ChestPreview.INSTANCE;
+        var paid = parser.parse(java.util.List.of("Header", "", "§6Contents", "  Handle", "Shard", "", "Cost", "1,500 Coins"));
+        assert paid.getItems().equals(java.util.List.of("Handle", "Shard"));
+        assert parser.profit(paid.getCost(), java.util.List.of(1300.0, 100.0)) == -100.0;
+        assert parser.profit(paid.getCost(), java.util.Arrays.asList(1300.0, null)) == null;
+        assert parser.parse(java.util.List.of("Contents:", "Book", "Cost:", "FREE")).getCost() == 0.0;
+        assert parser.parse(java.util.List.of("", "Contents", "Book")) == null;
+        assert parser.parse(java.util.List.of("Contents", "Book", "", "Cost", "1,,0 Coins")).getCost() == null;
+        assert parser.profit(null, java.util.List.of(100.0)) == null;
+        var prices = java.util.Map.of("SHARD_LAVA_LEECH", 50.0);
+        assert parser.shardPrice("Lava Leech Shard x3", prices) == 150.0;
+        assert parser.shardPrice("Lava Leech Shard", prices) == 50.0;
+        assert parser.shardPrice("Unknown Shard x3", prices) == null;
     }
 
     private static void checkWeirdos() {

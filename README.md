@@ -27,6 +27,12 @@ Die Version 0.4.0 integriert 69 konfigurierbare Module aus dem bereitgestellten 
 
 Einige optionale Module können Chatnachrichten oder Spielbefehle senden oder Markierungen durch Blöcke anzeigen. Prüfe vor dem Aktivieren die Einstellungen und die Regeln des Servers. Die Offline-Tests belegen keine Freigabe für Hypixel.
 
+### Truhen und Preise
+
+Unter **Exploration → Croesus** und **Kuudra tools → Vesuvius** zeigt **Price cache** die Zahl der geladenen Preise. Wer externe Preisabfragen nutzen möchte, aktiviert **Community → Module network access** und wählt bei Croesus **Refresh Prices**. Danach das Truhenmenü erneut öffnen. Die Preise basieren auf Sieben-Tage-Durchschnittswerten.
+
+In der Croesus-Vorschau bedeutet **?** einen fehlenden Einzelpreis. Bei unbekannten Kosten oder fehlenden Preisen erscheint **Profit unavailable**. Solche Vorschauen erhalten keine Gewinnmarkierung. Die Warnung für ungeöffnete Truhen erscheint beim Erreichen der eingestellten Grenze. Der Wert 0 schaltet sie aus.
+
 ## Einstellungen
 
 | Bereich | Seiten und Funktionen |

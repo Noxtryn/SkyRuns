@@ -40,11 +40,11 @@ object Croesus : Module(
 
     private val croesusHud by HUD("Croesus Chest HUD", "Displays all chest contents with prices, sorted by profit.", example = { drawOverlay(true) }) {}
 
-    private val chestCount by TextHUD("Chest Count HUD", "Displays the number of chests opened in the current Croesus session.", example = { "§6Chests: §a${currentChestCount}" }) {
+    private val chestCount by TextHUD("Chest Count HUD", "Shows the unclaimed chest count from the tab list and completed runs.", example = { "§6Chests: §a${currentChestCount}" }) {
         if (DungeonUtils.inDungeons) "§6Chests: §a${currentChestCount}" else null
     }
 
-    private val chestWarning by NumberSetting("Chest Warning Threshold", 55, 0..60, desc = "Displays a warning in the chest profit HUD if the profit is below this amount.").withDependency { chestCount.enabled }
+    private val chestWarning by NumberSetting("Chest Warning Threshold", 55, 0..60, desc = "Warn once when the unclaimed chest count reaches this value. Zero disables warnings.").withDependency { chestCount.enabled }
     private val refresh by ActionSetting("Refresh Prices", desc = "Manually refresh the cached prices used for profit calculations.") {
         scope.launch {
             cachedPrices = fetchJson<Map<String, Double>>("https://lb.odtheking.com/averages/7day").getOrElse { DungeonCore.logger.error("Failed to fetch lowest bin prices for Croesus module.", it); emptyMap() }
@@ -52,7 +52,7 @@ object Croesus : Module(
         }
     }
 
-    var cachedPrices = emptyMap<String, Double>()
+    @Volatile var cachedPrices = emptyMap<String, Double>()
     private var currentChestCount = 0
 
     private val chestNameRegex = Regex("^(Wood|Iron|Gold|Diamond|Emerald|Obsidian|Bedrock)(?: Chest)?$")
@@ -64,10 +64,7 @@ object Croesus : Module(
     private val unclaimedChestsRegex = Regex("^ Unclaimed chests: (\\d+)$")
     private val chestEnchantsRegex = Regex("^\\{([a-zA-Z0-9_]+):(\\d+)}$")
     private val previewEssenceRegex = Regex("^(\\w+) Essence x(\\d+)$")
-    private val previewShardRegex = Regex("^([A-Za-z ]+) Shard x1$")
     private val extraStatsRegex = Regex(" {29}> EXTRA STATS <")
-    private val chestCostRegex = Regex("^([\\d,]+) Coins$")
-    private val shardRegex = Regex("^([A-Za-z ]+) Shard$")
     private val noMoreChestsRegex = Regex("^No more chests to open!$")
 
     private const val KISMET_FEATHER_LABEL = "Kismet Feather"
@@ -77,11 +74,10 @@ object Croesus : Module(
         "Bank", "Swarm", "Last Stand", "Wisdom", "No Pain No Gain"
     )
 
-    private data class ChestItem(val name: String, val price: Double)
-    private data class ChestData(val name: Component, val items: List<ChestItem>, val profit: Double, val slotIndex: Int)
+    private data class ChestItem(val name: String, val price: Double?)
+    private data class ChestData(val name: Component, val items: List<ChestItem>, val profit: Double?, val slotIndex: Int)
 
     private var chestData = listOf<ChestData>()
-    private var currentChestProfit: Double? = null
     private var mostProfitableSlots = setOf<Int>()
 
     private val chestSlotData = linkedMapOf<Int, ChestData>()
@@ -142,7 +138,6 @@ object Croesus : Module(
 
         on<ScreenCloseEvent> {
             mostProfitableSlots = emptySet()
-            currentChestProfit = null
             chestData = emptyList()
             chestSlotData.clear()
             chestItemContributions.clear()
@@ -153,51 +148,33 @@ object Croesus : Module(
             if (actions().none { it.equalsOneOf(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME, ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER) }) return@onReceive
             entries().mapNotNull { it.displayName?.string }.ifEmpty { return@onReceive } .forEach { tabListEntry ->
                 unclaimedChestsRegex.find(tabListEntry)?.groupValues?.get(1)?.toIntOrNull()?.let { unclaimedChests ->
-                    currentChestCount = unclaimedChests
-                    if (currentChestCount > chestWarning) alert("§cChest limit reached!")
+                    updateCount(unclaimedChests)
                 }
             }
         }
 
         on<MessageEvent.Chat> {
-            if (DungeonUtils.inBoss && message.matches(extraStatsRegex)) {
-                currentChestCount++
-                if (currentChestCount > chestWarning) alert("§cChest limit reached!")
-            }
+            if (DungeonUtils.inBoss && message.matches(extraStatsRegex)) updateCount(currentChestCount + 1)
         }
     }
 
+    private fun updateCount(count: Int) {
+        if (chestWarning > 0 && currentChestCount < chestWarning && count >= chestWarning)
+            alert("§cUnclaimed chests: $count")
+        currentChestCount = count
+    }
+
     private fun handleCroesusScreen(index: Int, stack: ItemStack) {
-        if (index > 16) return
-
-        if (stack.isEmpty || stack.item != Items.PLAYER_HEAD) chestSlotData.remove(index)
+        if (index !in 0..16) return
+        val preview = if (stack.item == Items.PLAYER_HEAD) ChestPreview.parse(stack.loreString) else null
+        if (preview == null) chestSlotData.remove(index)
         else {
-            val lore = stack.loreString
-            val loreStartIndex = lore.indexOfFirst { it == "Contents" } + 1
-
-            if (loreStartIndex == 0) chestSlotData.remove(index)
-            else {
-                val loreEndIndex = lore.indexOfFirst { it.isEmpty() }
-
-                val chestCost = lore.getOrNull(loreEndIndex + 2)?.let { costLine ->
-                    chestCostRegex.find(costLine)?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull()
-                } ?: 0.0
-
-                val items = mutableListOf<ChestItem>()
-                var totalValue = 0.0
-
-                lore.subList(loreStartIndex, loreEndIndex).forEach { item ->
-                    val price = parseItemValue(item) ?: 0.0
-                    totalValue += price
-                    items.add(ChestItem(item, price))
-                }
-
-                chestSlotData[index] = ChestData(stack.hoverName, items, totalValue - chestCost, index)
-            }
+            val items = preview.items.map { ChestItem(it, parseItemValue(it)) }
+            val profit = ChestPreview.profit(preview.cost, items.map { it.price })
+            chestSlotData[index] = ChestData(stack.hoverName, items, profit, index)
         }
-
         chestData = chestSlotData.values.sortedByDescending { it.profit }
-        mostProfitableSlots = chestData.filter { it.profit > 0 }.take(2).map { it.slotIndex }.toSet()
+        mostProfitableSlots = chestData.filter { (it.profit ?: 0.0) > 0 }.take(2).map { it.slotIndex }.toSet()
     }
 
     private fun parseItemValue(item: String): Double? {
@@ -211,16 +188,14 @@ object Croesus : Module(
             return price * quantity.toDouble()
         }
 
-        shardRegex.find(item)?.groupValues?.get(1)?.let { shardName ->
-            return cachedPrices["SHARD_${shardName.uppercase().replace(" ", "_")}"]
-        }
+        ChestPreview.shardPrice(item, cachedPrices)?.let { return it }
 
         itemReplacements[item]?.let { itemId -> return cachedPrices[itemId] }
         return cachedPrices[item.uppercase() .replace("'", "").replace(" -", "").replace(" ", "_")]
     }
 
     private fun handleChestContents(index: Int, stack: ItemStack) {
-        if (index > 40) return
+        if (index !in 0..40) return
 
         when {
             stack.isEmpty -> {
@@ -231,11 +206,7 @@ object Croesus : Module(
             stack.item == Items.CHEST -> {
                 chestItemContributions.remove(index)
                 chestCostContributions.remove(index)
-                stack.loreString.forEach { loreLine ->
-                    chestCostRegex.find(loreLine)?.groupValues?.get(1)?.let { cost ->
-                        chestCostContributions[index] = cost.replace(",", "").toDouble()
-                    }
-                }
+                stack.loreString.firstNotNullOfOrNull(ChestPreview::cost)?.let { chestCostContributions[index] = it }
             }
 
             stack.item == Items.ENCHANTED_BOOK -> {
@@ -243,23 +214,25 @@ object Croesus : Module(
                 val contribution = chestEnchantsRegex.find(stack.customData.get("enchantments").toString())?.destructured?.let { (name, level) ->
                     cachedPrices["ENCHANTED_BOOK-${name.uppercase()}-$level"]?.let { ChestItem(stack.hoverName.string, it) }
                 }
-                if (contribution != null) chestItemContributions[index] = contribution else chestItemContributions.remove(index)
+                chestItemContributions[index] = contribution ?: ChestItem(stack.hoverName.string, null)
             }
 
             else -> {
                 chestCostContributions.remove(index)
                 val contribution = resolveChestItemContribution(stack)
-                if (contribution != null) chestItemContributions[index] = contribution else chestItemContributions.remove(index)
+                if (contribution != null) chestItemContributions[index] = contribution
+                else if (stack.itemId.isNotBlank()) chestItemContributions[index] = ChestItem(stack.hoverName.string, null)
+                else chestItemContributions.remove(index)
             }
         }
 
-        val profit = chestItemContributions.values.sumOf { it.price }
-        currentChestProfit = profit - chestCostContributions.values.sum()
+        val profit = ChestPreview.profit(chestCostContributions.values.singleOrNull(),
+            chestItemContributions.values.map { it.price })
         chestData = listOf(
             ChestData(
                 Component.literal("§eChest"),
                 chestItemContributions.values.toList(),
-                currentChestProfit ?: 0.0,
+                profit,
                 -1
             )
         )
@@ -271,13 +244,11 @@ object Croesus : Module(
             return ChestItem(stack.hoverName.string, price * quantity.toDouble())
         }
 
-        previewShardRegex.find(stack.hoverName.string)?.destructured?.let { (shardName) ->
-            cachedPrices["SHARD_${shardName.uppercase().replace(" ", "_").replace("'s", "")}"]?.let {
-                return ChestItem(stack.hoverName.string, it)
-            }
+        ChestPreview.shardPrice(stack.hoverName.string, cachedPrices)?.let {
+            return ChestItem(stack.hoverName.string, it)
         }
 
-        return cachedPrices[stack.itemId]?.let { ChestItem(stack.hoverName.string, it) }
+        return cachedPrices[stack.itemId]?.let { ChestItem(stack.hoverName.string, it * stack.count) }
     }
 
     private fun hasStrikeThrough(itemName: String, loreComponents: List<Component>): Boolean =
@@ -295,8 +266,8 @@ object Croesus : Module(
         val maxNameWidth = getStringWidth("Diamond ")
 
         dataToDisplay.forEach { chest ->
-            val profitColor = if (chest.profit >= 0) "§2" else "§c"
-            val profitText = "§8- §6Profit: $profitColor${"%,.0f".format(chest.profit)}"
+            val profitColor = if ((chest.profit ?: 0.0) >= 0) "§2" else "§c"
+            val profitText = if (chest.profit == null) "§8- §7Profit unavailable" else "§8- §6Profit: $profitColor${"%,.0f".format(chest.profit)}"
 
             text(chest.name.visualOrderText, 0, yOffset)
             val profitDim = textDim(profitText, maxNameWidth, yOffset)
@@ -306,7 +277,7 @@ object Croesus : Module(
 
             if (!minimized) {
                 chest.items.forEach { item ->
-                    val itemText = "  §7${item.name}: §a${"%,.0f".format(item.price)}"
+                    val itemText = if (item.price == null) "  §7${item.name}: ?" else "  §7${item.name}: §a${"%,.0f".format(item.price)}"
                     val dim = textDim(itemText, 0, yOffset)
                     maxWidth = maxOf(maxWidth, dim.first)
                     yOffset += dim.second

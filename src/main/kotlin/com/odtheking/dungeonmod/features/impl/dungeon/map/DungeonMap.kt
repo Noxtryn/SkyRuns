@@ -12,6 +12,8 @@ import com.odtheking.dungeonmod.utils.IVec2
 import com.odtheking.dungeonmod.utils.network.WebUtils.gson
 import com.odtheking.dungeonmod.utils.network.webSocket
 import com.odtheking.dungeonmod.utils.render.hollowFill
+import com.odtheking.dungeonmod.utils.render.text
+import com.odtheking.dungeonmod.utils.skyblock.SplitsManager
 import com.odtheking.dungeonmod.utils.skyblock.dungeon.DungeonUtils
 import net.minecraft.client.gui.GuiGraphicsExtractor
 
@@ -20,6 +22,10 @@ object DungeonMap : Module(
     description = "Displays the dungeon map."
 ) {
     private val disableBoss by BooleanSetting("Disable in Boss", true, desc = "Disables the map during boss fights.")
+
+    val highlightCurrent by BooleanSetting("Highlight Current Room", true, desc = "Outline all tiles of your current room.")
+    val currentColor by ColorSetting("Current Room Outline", Colors.MINECRAFT_AQUA, true, desc = "Outline color for the current room.").withDependency { highlightCurrent }
+    private val bossCard by BooleanSetting("Boss Phase Card", false, desc = "Replace the hidden map with the boss phase and elapsed time. Splits takes priority.").withDependency { disableBoss }
 
     val backgroundOutline by ColorSetting("Background Outline", Colors.BLACK, true, desc = "The color of the background border.")
     val backgroundColor by ColorSetting("Background Color", Colors.BLACK.withAlpha(0.1f), true, desc = "Background color of the map.")
@@ -64,20 +70,35 @@ object DungeonMap : Module(
     private val mapHud by HUD("Dungeon Map", "Displays the dungeon map.", false, example = {
         drawMapFrame {
             pose().translate(5f, 5f)
-            renderMap(exampleRooms, exampleDoors, emptyList())
+            renderMap(exampleRooms, exampleDoors, emptyList(), exampleRooms.getOrNull(2))
         }
         MAP_PX to MAP_PX
     }) {
-        if (!DungeonUtils.inDungeons || (disableBoss && DungeonUtils.inBoss)) return@HUD
+        if (!DungeonUtils.inDungeons) return@HUD
+        if (disableBoss && DungeonUtils.inBoss) {
+            if (bossCard) SplitsManager.bossCard()?.let { (phase, time) ->
+                fill(0, 0, MAP_PX, 30, 0xC0181C28.toInt())
+                hollowFill(0, 0, MAP_PX, 30, 1, currentColor)
+                text(phase, 6, 5, Colors.WHITE)
+                text(time, 6, 16, currentColor)
+            }
+            return@HUD
+        }
         drawMapFrame {
             pose().translate(DungeonScan.startX.toFloat(), DungeonScan.startY.toFloat())
             pose().scale(DungeonScan.roomSize / 16f)
 
-            renderMap(DungeonScan.rooms, DungeonScan.doors.values, DungeonScan.pathHints)
+            // The solver's last fully scanned room may lag behind the player at a doorway.
+            val current = if (DungeonUtils.inBoss || !highlightCurrent) null else mc.player?.let {
+                DungeonScan.tiles.getOrNull(MapGeometry.tileIndex(it.blockX, it.blockZ))?.room
+            }
+            renderMap(DungeonScan.rooms, DungeonScan.doors.values, DungeonScan.pathHints, current)
 
             if (!DungeonUtils.inBoss) renderPlayers()
         }
     }
+
+    fun showingBossCard() = enabled && mapHud.enabled && disableBoss && bossCard && DungeonUtils.inBoss
 
     private inline fun GuiGraphicsExtractor.drawMapFrame(content: GuiGraphicsExtractor.() -> Unit) {
         fill(0, 0, MAP_PX, MAP_PX, backgroundColor.rgba)

@@ -10,6 +10,24 @@ object SplitTimeline {
         return index
     }
 
+    /** The first three dungeon segments are before boss entry. Only time observed phases. */
+    fun bossCard(splits: List<Split>, floor: String, now: Long): Pair<String, String>? {
+        val i = splits.indexOfLast { it.time != 0L }
+        if (i < 3 || i == splits.lastIndex) return null
+        val split = splits[i]
+        val name = if (split.name.startsWith("§")) split.name.drop(2) else split.name
+        val label = when {
+            name != "Cleared" -> name
+            floor == "M7" -> "Wither King"
+            floor.endsWith("4") -> "Thorn"
+            floor.endsWith("5") -> "Livid"
+            floor.endsWith("6") -> "Sadan"
+            else -> "Final phase"
+        }
+        val seconds = (now - split.time).coerceAtLeast(0) / 1000
+        return "$floor · $label" to "%02d:%02d".format(seconds / 60, seconds % 60)
+    }
+
     fun rows(splits: List<Split>, now: Long, tick: Long): List<SplitRow> {
         val latest = splits.indexOfLast { it.time != 0L }
         return splits.mapIndexed { i, split ->

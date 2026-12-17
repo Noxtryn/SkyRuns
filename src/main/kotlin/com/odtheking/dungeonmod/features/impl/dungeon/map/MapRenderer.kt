@@ -7,6 +7,7 @@ import com.odtheking.dungeonmod.features.impl.dungeon.map.DungeonScan.startY
 import com.odtheking.dungeonmod.features.impl.dungeon.map.tile.*
 import com.odtheking.dungeonmod.utils.*
 import com.odtheking.dungeonmod.utils.Color.Companion.darker
+import com.odtheking.dungeonmod.utils.render.hollowFill
 import com.odtheking.dungeonmod.utils.skyblock.dungeon.DungeonUtils
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.PlayerFaceExtractor
@@ -30,19 +31,21 @@ fun GuiGraphicsExtractor.fillRoom(room: DungeonRoom, color: Int) {
         RoomShape.OneByOne -> fill(ox, oy, ox + MAP_ROOM_SIZE, oy + MAP_ROOM_SIZE, color)
         RoomShape.TwoByTwo -> fill(ox, oy, ox + MAP_ROOM_GAP + MAP_ROOM_SIZE, oy + MAP_ROOM_GAP + MAP_ROOM_SIZE, color)
 
-        RoomShape.L -> when (room.rotation) {
-            RoomRotation.WEST -> {
-                fill(ox, oy,      ox + MAP_ROOM_GAP + MAP_ROOM_SIZE, oy + MAP_ROOM_SIZE, color)
-                fill(ox, oy + MAP_ROOM_SIZE, ox + MAP_ROOM_SIZE, oy + MAP_ROOM_GAP + MAP_ROOM_SIZE, color)
+        RoomShape.L -> {
+            // The bounding box origin may itself be the missing tile.
+            var mask = 0
+            for (tile in room.tiles) {
+                val x = tile.x - room.topLeft.x
+                val z = tile.z - room.topLeft.z
+                if (x in 0..1 && z in 0..1) mask = mask or (1 shl (z * 2 + x))
             }
-            RoomRotation.NORTH -> {
-                fill(ox,      oy,      ox + MAP_ROOM_GAP + MAP_ROOM_SIZE, oy + MAP_ROOM_SIZE, color)
-                fill(ox + MAP_ROOM_GAP, oy + MAP_ROOM_SIZE, ox + MAP_ROOM_GAP + MAP_ROOM_SIZE, oy + MAP_ROOM_GAP + MAP_ROOM_SIZE, color)
+            if (mask == 0) mask = when (room.rotation) {
+                RoomRotation.WEST -> 7
+                RoomRotation.NORTH -> 11
+                RoomRotation.EAST -> 14
+                else -> 13
             }
-            else -> {
-                fill(ox,      oy,      ox + MAP_ROOM_SIZE,      oy + MAP_ROOM_GAP + MAP_ROOM_SIZE, color)
-                fill(ox + MAP_ROOM_SIZE, oy + MAP_ROOM_GAP, ox + MAP_ROOM_GAP + MAP_ROOM_SIZE, oy + MAP_ROOM_GAP + MAP_ROOM_SIZE, color)
-            }
+            for (r in MapGeometry.rectangles(mask)) fill(ox + r.x, oy + r.y, ox + r.right, oy + r.bottom, color)
         }
 
         else -> {
@@ -119,7 +122,7 @@ fun GuiGraphicsExtractor.renderIcon(pos: IVec2, identifier: Identifier) {
 fun GuiGraphicsExtractor.renderRoomText(room: DungeonRoom) {
     if (room.type.equalsOneOf(RoomType.UNDISCOVERED, RoomType.FAIRY, RoomType.ENTRANCE, RoomType.BLOOD)) return
 
-    if (!room.shouldShowName || (DungeonMap.roomText == DungeonMap.RoomTextOption.ROOM_SECRETS && (room.data?.maxSecrets ?: 0) == 0)) {
+    if (room.name.isNullOrBlank() || !room.shouldShowName || (DungeonMap.roomText == DungeonMap.RoomTextOption.ROOM_SECRETS && (room.data?.maxSecrets ?: 0) == 0)) {
         when (room.checkmark) {
             MapCheckmark.GREEN -> green
             MapCheckmark.WHITE -> white
@@ -139,9 +142,9 @@ fun GuiGraphicsExtractor.renderRoomText(room: DungeonRoom) {
         else               -> Color(100, 100, 100)
     }.rgba
 
-    val secretsLine = if ((room.data?.maxSecrets ?: 0) > 0) " ${room.foundSecrets ?: "?"}/${room.data?.maxSecrets}" else ""
+    val secretsLine = MapGeometry.secrets(room.foundSecrets, room.data?.maxSecrets ?: 0, room.checkmark == MapCheckmark.GREEN)
     val lines = when (DungeonMap.roomText) {
-        DungeonMap.RoomTextOption.BOTH -> "${room.name}$secretsLine"
+        DungeonMap.RoomTextOption.BOTH -> "${room.name} $secretsLine"
         DungeonMap.RoomTextOption.ROOM_NAME -> room.name
         DungeonMap.RoomTextOption.ROOM_SECRETS -> secretsLine
     }?.trim()?.split(" ") ?: return
@@ -215,10 +218,15 @@ fun GuiGraphicsExtractor.renderPlayers() {
     pose().popMatrix()
 }
 
-fun GuiGraphicsExtractor.renderMap(rooms: Collection<DungeonRoom>, doors: Collection<DungeonDoor>, pathHints: Collection<DungeonTile>) {
+fun GuiGraphicsExtractor.renderMap(rooms: Collection<DungeonRoom>, doors: Collection<DungeonDoor>, pathHints: Collection<DungeonTile>, current: DungeonRoom? = null) {
     renderDoors(doors)
     for (room in rooms) if (room.isViewable) fillRoom(room, (if (room.mapSeen || room.type == RoomType.ENTRANCE) roomTypeColor(room.type) else DungeonMap.pendingRoomColor).rgba)
-    for (room in rooms) renderRoomText(room)
+    if (DungeonMap.highlightCurrent && current != null && current.isViewable) {
+        for (tile in current.tiles.ifEmpty { listOf(current.topLeft) }) {
+            hollowFill(tile.x * MAP_ROOM_GAP, tile.z * MAP_ROOM_GAP, MAP_ROOM_SIZE, MAP_ROOM_SIZE, 1, DungeonMap.currentColor)
+        }
+    }
+    for (room in rooms) if (room.isViewable) renderRoomText(room)
     renderPathHints(pathHints, rooms)
 }
 

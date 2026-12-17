@@ -9,6 +9,8 @@ import com.odtheking.dungeonmod.utils.formatTime
 import com.odtheking.dungeonmod.utils.render.getStringWidth
 import com.odtheking.dungeonmod.utils.render.text
 import com.odtheking.dungeonmod.utils.skyblock.SplitRow
+import com.odtheking.dungeonmod.utils.skyblock.dungeon.DungeonListener
+import com.odtheking.dungeonmod.utils.skyblock.dungeon.Floor
 import com.odtheking.dungeonmod.utils.skyblock.SplitsManager.currentRows
 import com.odtheking.dungeonmod.utils.skyblock.SplitsManager.dungeonRun
 import com.odtheking.dungeonmod.utils.skyblock.floor7SplitGroup
@@ -37,7 +39,9 @@ object Splits : Module(
         if (rows.isEmpty()) return@HUD
         val segments = rows.dropLast(1)
 
-        val labelWidth = segments.maxOfOrNull { getStringWidth(it.name) } ?: 0
+        val masterSeven = dungeonRun() && DungeonListener.floor == Floor.M7
+        fun label(row: SplitRow) = if (masterSeven && row.name == "§4Cleared") "§4Wither King" else row.name
+        val labelWidth = segments.maxOfOrNull { getStringWidth(label(it)) } ?: 0
 
         val displayRows = mutableListOf<SplitRow>()
         segments.forEachIndexed { index, row ->
@@ -53,7 +57,7 @@ object Splits : Module(
         displayRows.forEach { row ->
             if (row.time == 0L && !show0Time) return@forEach
             val time = formatTime(row.time)
-            text(row.name, 0, y, Colors.WHITE)
+            text(label(row), 0, y, Colors.WHITE)
 
             val displayText = if (showTickTime) "$time §8(§7${(row.tickTime / 20f).toFixed()}§8)" else time
 

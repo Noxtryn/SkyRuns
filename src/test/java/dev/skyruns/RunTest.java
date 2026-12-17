@@ -7,6 +7,7 @@ public class RunTest {
     public static void main(String[] args) {
         checkWins();
         SplitTest.check();
+        MapBossTest.check();
         checkWeirdos();
         checkChestPreview();
         Runs r = new Runs();

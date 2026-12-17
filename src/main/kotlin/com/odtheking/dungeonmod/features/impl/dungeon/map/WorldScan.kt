@@ -54,11 +54,8 @@ object WorldScan {
                 if (room.highestBlock != null) room.get1x1Rotation()
             }
 
-            val tileX = (player.blockX + 201) shr 5
-            val tileZ = (player.blockZ + 201) shr 5
-            if (tileX !in 0..5 || tileZ !in 0..5) return@on
-
-            DungeonScan.tiles[tileX + tileZ * 6].room?.let { room ->
+            val tileIndex = MapGeometry.tileIndex(player.blockX, player.blockZ)
+            DungeonScan.tiles.getOrNull(tileIndex)?.room?.let { room ->
                 if (room == currentRoom || room.rotation == null || room.clayPos == null || room.highestBlock == null) return@on
                 if (player.blockY > room.highestBlock!! - 10 && !LocationUtils.isCurrentArea(Island.SinglePlayer)) return@on
 

@@ -27,6 +27,12 @@ Die Version 0.4.0 integriert 69 konfigurierbare Module aus dem bereitgestellten 
 
 Einige optionale Module können Chatnachrichten oder Spielbefehle senden oder Markierungen durch Blöcke anzeigen. Prüfe vor dem Aktivieren die Einstellungen und die Regeln des Servers. Die Offline-Tests belegen keine Freigabe für Hypixel.
 
+### Dungeon-Map und Bossphasen
+
+Unter **Exploration → Dungeon Map** aktiviert **Highlight Current Room** standardmäßig die Umrandung der aktuellen Raumfelder. Die Farbe ist über **Current Room Outline** einstellbar. Bei unbekannter Secret-Zahl bleibt ein Fragezeichen sichtbar. Grüne Haken zählen als vollständig.
+
+Mit **Disable in Boss** und **Boss Phase Card** zeigt SkyRuns am Kartenplatz die erkannte Bossphase und ihre Laufzeit. Die Karte muss als Modul aktiviert sein. Die Bossanzeige ist standardmäßig aus. Wenn **Splits** für Dungeons aktiv ist, hat dessen Anzeige Vorrang. Beim späteren Einstieg beginnt die Messung mit der nächsten erkannten Phasenmeldung. In M7 folgt auf Necron der Wither King.
+
 ### Truhen und Preise
 
 Unter **Exploration → Croesus** und **Kuudra tools → Vesuvius** zeigt **Price cache** die Zahl der geladenen Preise. Wer externe Preisabfragen nutzen möchte, aktiviert **Community → Module network access** und wählt bei Croesus **Refresh Prices**. Danach das Truhenmenü erneut öffnen. Die Preise basieren auf Sieben-Tage-Durchschnittswerten.

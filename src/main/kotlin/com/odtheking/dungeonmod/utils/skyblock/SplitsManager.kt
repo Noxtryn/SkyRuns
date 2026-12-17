@@ -4,6 +4,7 @@ import com.odtheking.dungeonmod.events.LevelEvent
 import com.odtheking.dungeonmod.events.MessageEvent
 import com.odtheking.dungeonmod.events.core.on
 import com.odtheking.dungeonmod.features.impl.skyblock.Splits
+import com.odtheking.dungeonmod.features.impl.dungeon.map.DungeonMap
 import com.odtheking.dungeonmod.utils.PersonalBest
 import com.odtheking.dungeonmod.utils.formatTime
 import com.odtheking.dungeonmod.utils.handlers.ServerTick
@@ -41,16 +42,7 @@ object SplitsManager {
     private fun buildDungeonSplits(): SplitsGroup? {
         val floor = DungeonListener.floor ?: return null
 
-        val splits = dungeonSplits[floor.floorNumber].toMutableList().apply {
-            if (floor == Floor.F7) removeLast() // Wither King appears only in M7.
-            addAll(0, listOf(
-                Split(MORT_REGEX, "§2Blood Open"),
-                Split(BLOOD_OPEN_REGEX, "§bBlood Clear"),
-                Split(PORTAL_ENTRY_REGEX, "§dPortal Entry"),
-            ))
-            add(Split(DUNGEON_CLEARED_REGEX, "§1Total"))
-        }
-        return SplitsGroup(splits.map { it.copy() }, Splits.dungeonPBsList[floor.ordinal])
+        return SplitsGroup(dungeonTimeline(floor.floorNumber, floor == Floor.M7), Splits.dungeonPBsList[floor.ordinal])
     }
 
     private fun buildKuudraSplits(): SplitsGroup? {
@@ -65,6 +57,8 @@ object SplitsManager {
     }
 
     private fun onSplitMessage(message: String) {
+        // The countdown may precede the sidebar or be missed on reconnect.
+        if (currentSplits.splits.isEmpty() && (dungeonRun() || LocationUtils.currentArea == Island.Kuudra)) startRun()
         val splits = currentSplits.splits
         val index = SplitTimeline.record(splits, message, System.currentTimeMillis(), ServerTick.now)
         if (index <= 0 || !displayAllowed()) return
@@ -86,12 +80,20 @@ object SplitsManager {
 
     fun dungeonRun() = LocationUtils.currentArea == Island.Dungeon
 
+    fun bossCard(): Pair<String, String>? {
+        if (!dungeonRun() || (Splits.enabled && displayAllowed())) return null
+        val floor = DungeonListener.floor ?: return null
+        return SplitTimeline.bossCard(currentSplits.splits, floor.name, System.currentTimeMillis())
+    }
+
     fun compactPhase(dungeon: Boolean): String {
         if (LocationUtils.currentArea != (if (dungeon) Island.Dungeon else Island.Kuudra)) return ""
         if (Splits.enabled && displayAllowed()) return ""
         val splits = currentSplits.splits
         if (splits.lastOrNull()?.time != 0L) return ""
-        return currentSplitName()?.replace(Regex("§."), "") ?: ""
+        if (dungeon && DungeonMap.showingBossCard() && bossCard() != null) return ""
+        val label = currentSplitName()?.replace(Regex("§."), "") ?: return ""
+        return if (dungeon && DungeonListener.floor == Floor.M7 && label == "Cleared") "Wither King" else label
     }
 
     private fun displayAllowed(): Boolean = when (LocationUtils.currentArea) {
@@ -102,6 +104,7 @@ object SplitsManager {
 
     fun currentSplitName(): String? {
         val splits = currentSplits.splits
+        if (splits.lastOrNull()?.time != 0L) return null
         for (i in splits.size - 2 downTo 0) if (splits[i].time != 0L) return splits[i].name
         return null
     }
@@ -197,3 +200,14 @@ private val DUNGEON_CLEARED_REGEX = Regex("^\\s*☠ Defeated (.+) in 0?([\\dhms 
 // https://regex101.com/r/BXKhOI/1
 private val BLOOD_OPEN_REGEX = Regex("^\\[BOSS] The Watcher: (Congratulations, you made it through the Entrance\\.|Ah, you've finally arrived\\.|Ah, we meet again\\.\\.\\.|So you made it this far\\.\\.\\. interesting\\.|You've managed to scratch and claw your way here, eh\\?|I'm starting to get tired of seeing you around here\\.\\.\\.|Oh\\.\\. hello\\?|Things feel a little more roomy now, eh\\?)$|^The BLOOD DOOR has been opened!$")
 val MORT_REGEX = Regex("\\[NPC] Mort: Here, I found this map when I first entered the dungeon\\.|\\[NPC] Mort: Right-click the Orb for spells, and Left-click \\(or Drop\\) to use your Ultimate!")
+
+/** A fresh list per run. Preserve the legacy Cleared key used by M7 waypoints. */
+fun dungeonTimeline(floor: Int, master: Boolean): List<Split> = buildList {
+    add(Split(MORT_REGEX, "§2Blood Open"))
+    add(Split(BLOOD_OPEN_REGEX, "§bBlood Clear"))
+    add(Split(PORTAL_ENTRY_REGEX, "§dPortal Entry"))
+    val boss = dungeonSplits[floor]
+    val phases = if (floor == 7 && !master) boss.dropLast(1) else boss
+    phases.forEach { add(it.copy()) }
+    add(Split(DUNGEON_CLEARED_REGEX, "§1Total"))
+}
